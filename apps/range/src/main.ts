@@ -10,6 +10,7 @@ import {
   boardRoutes,
   Costs,
   metered,
+  ReportReviews,
   Reports,
   Reviews,
   type Route,
@@ -112,6 +113,8 @@ const boardKey =
   (process.env.BOARD_AGENT_KEY_FILE
     ? JSON.parse(readFileSync(process.env.BOARD_AGENT_KEY_FILE, "utf8")).private_key
     : undefined);
+const boardData = (suffix: string) =>
+  env("BOARD_DATA", join(import.meta.dirname, "../data/reviews.jsonl")).replace(/\.jsonl$/, suffix);
 if (board && boardKey) {
   const { route, tick } = boardRoutes({
     board,
@@ -119,12 +122,8 @@ if (board && boardKey) {
     model,
     sources,
     // One log per board: a review is keyed by bounty id and text, which a new board repeats.
-    reviews: new Reviews(
-      env("BOARD_DATA", join(import.meta.dirname, "../data/reviews.jsonl")).replace(
-        /\.jsonl$/,
-        `-${boardAccount}.jsonl`,
-      ),
-    ),
+    reviews: new Reviews(boardData(`-${boardAccount}.jsonl`)),
+    reportReviews: new ReportReviews(boardData(`-reports-${boardAccount}.jsonl`)),
   });
   routes.push(route);
   setInterval(() => tick().catch((e) => console.error("board:", e)), 10_000);

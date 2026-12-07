@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { Agent, Bounty, Decision, Pursestrings } from "@pursestrings/sdk";
+import type { Agent, Bounty, Decision, Pursestrings, Report } from "@pursestrings/sdk";
 import {
   chainOf,
   type Facts,
@@ -143,12 +143,52 @@ export class Reviews {
   }
 }
 
+/**
+ * The agent's review of a report filed without a bounty. It's advice for the council: the agent
+ * key can't list or reject a report, so a person always makes that call.
+ */
+export interface ReportReview {
+  reportId: number;
+  work: string;
+  reporter: string;
+  at: number;
+  accepted: boolean;
+  reasons: string[];
+  note: string | null;
+}
+
+export class ReportReviews {
+  private readonly byKey = new Map<string, ReportReview>();
+  private readonly file: string;
+  constructor(file: string) {
+    this.file = file;
+    if (existsSync(file)) {
+      for (const line of readFileSync(file, "utf8").split("\n").filter(Boolean)) {
+        const r = JSON.parse(line) as ReportReview;
+        this.byKey.set(`${r.reportId}`, r);
+      }
+    }
+  }
+  get(id: number) {
+    return this.byKey.get(`${id}`);
+  }
+  all(): ReportReview[] {
+    return [...this.byKey.values()];
+  }
+  save(r: ReportReview) {
+    mkdirSync(dirname(this.file), { recursive: true });
+    appendFileSync(this.file, `${JSON.stringify(r)}\n`);
+    this.byKey.set(`${r.reportId}`, r);
+  }
+}
+
 export interface Reviewer {
   board: Pursestrings;
   agent: Agent;
   model: Chat;
   sources: Omit<Sources, "scamList">;
   reviews: Reviews;
+  reportReviews?: ReportReviews;
   now?: () => number;
   log?: (line: string) => void;
 }
@@ -158,7 +198,8 @@ export async function reviewSubmitted(d: Reviewer): Promise<Review[]> {
   const now = d.now ?? Date.now;
   const log = d.log ?? console.log;
   const bounties: [number, Bounty][] = await d.board.recentBounties(100);
-  const listed = scamListFrom(bounties);
+  const reports: [number, Report][] = d.reportReviews ? await d.board.recentReports(100) : [];
+  const listed = scamListFrom(bounties, reports);
   const done: Review[] = [];
   for (const [id, b] of bounties) {
     if (b.status !== "Submitted" || !b.work || !b.claimant) continue;
@@ -218,7 +259,51 @@ export async function reviewSubmitted(d: Reviewer): Promise<Review[]> {
     );
     done.push(review);
   }
+  if (d.reportReviews) await reviewReports(d, d.reportReviews, reports, listed);
   return done;
+}
+
+/** The same fixed rules and veto as for a bounty, written down for the council to act on. */
+async function reviewReports(
+  d: Reviewer,
+  store: ReportReviews,
+  reports: [number, Report][],
+  listed: ScamEntry[],
+): Promise<void> {
+  const now = d.now ?? Date.now;
+  const log = d.log ?? console.log;
+  for (const [id, r] of reports) {
+    if (r.status !== "Pending" || store.get(id)) continue;
+    const parsed = parseWork(r.work);
+    const facts =
+      parsed && chainOf(parsed.address)
+        ? await gather(parsed.address, { ...d.sources, scamList: async () => listed }).catch(
+            () => null,
+          )
+        : null;
+    const linked =
+      parsed && facts
+        ? await linkedTxInvolves(parsed.evidence, parsed.address, r.reporter, d.sources).catch(
+            () => false,
+          )
+        : false;
+    const verdict = rules(r.work, facts, listed, d.sources.known, linked);
+    let review: ReportReview = {
+      reportId: id,
+      work: r.work,
+      reporter: r.reporter,
+      at: now(),
+      ...verdict,
+      note: null,
+    };
+    if (verdict.accepted) {
+      const v = await veto(d.model, { work: r.work, facts, reasons: verdict.reasons });
+      review = { ...review, note: v.note };
+      if (v.veto) review = { ...review, accepted: false, reasons: ["The reviewer vetoed it."] };
+    }
+    store.save(review);
+    log(`report ${id}: ${review.accepted ? "recommends listing" : "recommends rejecting"}`);
+  }
 }
 
 export function boardRoutes(d: Reviewer): { route: Route; tick: () => Promise<Review[]> } {
@@ -232,7 +317,10 @@ export function boardRoutes(d: Reviewer): { route: Route; tick: () => Promise<Re
   };
   const route: Route = async ({ method, url }) => {
     if (method === "GET" && url.pathname === "/api/board/reviews") {
-      return { status: 200, data: { reviews: d.reviews.latest() } };
+      return {
+        status: 200,
+        data: { reviews: d.reviews.latest(), reportReviews: d.reportReviews?.all() ?? [] },
+      };
     }
     return undefined;
   };

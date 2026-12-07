@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { Agent, Bounty, Pursestrings } from "@pursestrings/sdk";
+import type { Agent, Bounty, Pursestrings, Report as ScamReport } from "@pursestrings/sdk";
 import {
   type Facts,
   gather,
@@ -43,11 +43,30 @@ export async function writeReport(model: Chat, facts: Facts, v: Verdict): Promis
 }
 
 /** Paid bounties whose work reads `scam:<address> <evidence>` make up the community scam list. */
-export function scamListFrom(bounties: [number, Bounty][]): ScamEntry[] {
-  return bounties.flatMap(([id, b]) => {
-    const m = b.status === "Paid" ? /^scam:(\S+)\s+(.+)$/.exec(b.work ?? "") : null;
-    return m ? [{ address: m[1] as string, evidence: m[2] as string, bounty: id }] : [];
-  });
+export function scamListFrom(
+  bounties: [number, Bounty][],
+  reports: [number, ScamReport][] = [],
+): ScamEntry[] {
+  const entry = (work: string | null) => /^scam:(\S+)\s+(.+)$/.exec(work ?? "");
+  return [
+    ...bounties.flatMap(([id, b]) => {
+      const m = b.status === "Paid" ? entry(b.work) : null;
+      return m ? [{ address: m[1] as string, evidence: m[2] as string, bounty: id }] : [];
+    }),
+    ...reports.flatMap(([id, r]) => {
+      const m = r.status === "Listed" ? entry(r.work) : null;
+      return m ? [{ address: m[1] as string, evidence: m[2] as string, report: id }] : [];
+    }),
+  ];
+}
+
+/** The scam list as the board's contract has it: paid bounties and listed reports. */
+export async function scamListOf(board: Pursestrings): Promise<ScamEntry[]> {
+  const [bounties, reports] = await Promise.all([
+    board.recentBounties(100),
+    board.recentReports(100),
+  ]);
+  return scamListFrom(bounties, reports);
 }
 
 export class Reports {
@@ -98,7 +117,7 @@ export async function deliverPaid(d: Deliverer): Promise<number[]> {
     if (!report) {
       const facts = await gather(target, {
         ...d.sources,
-        scamList: async () => (d.board ? scamListFrom(await d.board.recentBounties(100)) : []),
+        scamList: async () => (d.board ? scamListOf(d.board) : []),
       });
       const v = verdict(facts, now());
       const text = await writeReport(d.model, facts, v);

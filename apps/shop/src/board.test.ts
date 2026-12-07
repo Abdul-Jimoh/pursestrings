@@ -1,10 +1,11 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Agent, Bounty, Pursestrings, SpendRequest } from "@pursestrings/sdk";
+import type { Agent, Bounty, Pursestrings, Report, SpendRequest } from "@pursestrings/sdk";
 import { describe, expect, it } from "vitest";
-import { Reviews, reviewSubmitted, rules } from "./board.ts";
+import { ReportReviews, Reviews, reviewSubmitted, rules } from "./board.ts";
 import { type Facts, linkedTxInvolves } from "./check.ts";
+import { scamListFrom } from "./deliver.ts";
 import type { Chat } from "./seller.ts";
 
 const KNOWN = ["circle.testnet"];
@@ -263,5 +264,53 @@ describe("bounty agent", () => {
     expect(r?.accepted).toBe(false);
     expect(asked).toBe(false);
     expect(refused.requests).toEqual([]);
+  });
+
+  const report = (id: number, work: string, status: Report["status"] = "Pending") =>
+    [id, { reporter: "bob.testnet", work, at: 0, status, reviewed_by: null }] as [number, Report];
+
+  it("reviews a report filed without a bounty once, as advice, and never asks for money", async () => {
+    const s = setup([bounty(1, "scam:circ1e.testnet https://example.com", "Paid")]);
+    const reports = [
+      report(2, "scam:clrcle.testnet posing as Circle in DMs"),
+      report(1, "scam:circ1e.testnet same one again, already listed"),
+      report(0, "scam:usdc-circle.testnet https://example.com", "Listed"),
+    ];
+    const board = { ...s.board, recentReports: async () => reports } as unknown as Pursestrings;
+    const reportReviews = new ReportReviews(
+      join(mkdtempSync(join(tmpdir(), "reports-")), "reports.jsonl"),
+    );
+    const d = {
+      ...s,
+      board,
+      reportReviews,
+      model: answer('{"veto": false, "note": "A clear lookalike."}'),
+      sources,
+    };
+    await reviewSubmitted(d);
+    expect(s.requests).toEqual([]);
+    expect(reportReviews.get(2)).toMatchObject({ accepted: true, reporter: "bob.testnet" });
+    expect(reportReviews.get(1)).toMatchObject({
+      accepted: false,
+      reasons: ["It's already on the scam list."],
+    });
+    expect(reportReviews.get(0)).toBeUndefined();
+    await reviewSubmitted(d);
+    expect(reportReviews.all()).toHaveLength(2);
+  });
+
+  it("puts listed reports on the scam list beside paid bounties", () => {
+    const list = scamListFrom(
+      [bounty(1, "scam:circ1e.testnet paid bounty evidence", "Paid")],
+      [
+        report(3, "scam:clrcle.testnet listed by the council", "Listed"),
+        report(2, "scam:other.testnet still pending"),
+        report(1, "scam:gone.testnet taken back", "Retracted"),
+      ],
+    );
+    expect(list).toEqual([
+      { address: "circ1e.testnet", evidence: "paid bounty evidence", bounty: 1 },
+      { address: "clrcle.testnet", evidence: "listed by the council", report: 3 },
+    ]);
   });
 });

@@ -8,8 +8,10 @@ export type Chain = "near" | "base-sepolia" | "base";
 export interface ScamEntry {
   address: string;
   evidence: string;
-  /** The paid bounty that added it, so every entry traces to an on-chain payout. */
-  bounty: number;
+  /** The paid bounty that added it, so the entry traces to an on-chain payout. */
+  bounty?: number;
+  /** Or the report a council member listed, with no reward. */
+  report?: number;
 }
 
 export interface Facts {
@@ -115,7 +117,9 @@ export function verdict(f: Facts, now: number): Verdict {
   const stop: string[] = [];
   const care: string[] = [];
   if (f.scam)
-    stop.push(`It's on the community scam list (bounty ${f.scam.bounty}): ${f.scam.evidence}`);
+    stop.push(
+      `It's on the community scam list (${f.scam.bounty === undefined ? "report" : "bounty"} ${f.scam.bounty ?? f.scam.report}): ${f.scam.evidence}`,
+    );
   if (f.flaggedByExplorer) stop.push("The block explorer flags it as a scam.");
   if (f.lookalikeOf) stop.push(`It looks like ${f.lookalikeOf} but isn't it.`);
   if (!f.exists) care.push(`It has never been used on ${f.network}.`);
