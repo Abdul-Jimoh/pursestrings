@@ -1,4 +1,12 @@
-export { Agent, Caller, events, type Outcome, Owner, Pursestrings } from "./client.ts";
+export {
+  Agent,
+  Caller,
+  events,
+  type Outcome,
+  Owner,
+  Pursestrings,
+  REPORT_DEPOSIT,
+} from "./client.ts";
 export { type DecodedTx, decodeSignedTx, evmAddress } from "./evm.ts";
 export {
   describeDecision,

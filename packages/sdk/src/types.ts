@@ -177,6 +177,17 @@ export interface Bounty {
   req_id: number | null;
 }
 
+export type ReportStatus = "Pending" | "Listed" | "Rejected" | "Withdrawn" | "Retracted";
+
+/** A scam-list report filed without a bounty. */
+export interface Report {
+  reporter: string;
+  work: string;
+  at: number;
+  status: ReportStatus;
+  reviewed_by: string | null;
+}
+
 export interface TrustRecord {
   points: number;
   bounties: number[];

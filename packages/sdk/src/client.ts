@@ -14,6 +14,7 @@ import type {
   PolicyOp,
   QuoteDecision,
   RefundDecision,
+  Report,
   Request,
   SpendRequest,
   TrustRecord,
@@ -22,6 +23,8 @@ import type {
 
 const TGAS = 10n ** 12n;
 const ONE_YOCTO = 1n;
+/** 0.01 NEAR: more than a report's storage; the rest is refunded. */
+export const REPORT_DEPOSIT = 10n ** 22n;
 
 export interface Outcome<T> {
   ok: boolean;
@@ -133,6 +136,15 @@ export class Pursestrings {
       ...(before === undefined ? {} : { before }),
     });
   }
+  report(id: number) {
+    return this.view<Report | null>("get_report", { id });
+  }
+  recentReports(limit = 20, before?: number) {
+    return this.view<[number, Report][]>("recent_reports", {
+      limit,
+      ...(before === undefined ? {} : { before }),
+    });
+  }
   record(account: string) {
     return this.view<TrustRecord>("record", { account });
   }
@@ -226,6 +238,17 @@ export class Caller {
   submitBounty(id: number, work: string) {
     return this.call<void>("submit_bounty", { id, work }, { deposit: ONE_YOCTO, tgas: 30n });
   }
+  /** Files `scam:<address> <evidence>` with no bounty; what the storage doesn't use comes back. */
+  fileReport(work: string, deposit = REPORT_DEPOSIT) {
+    return this.call<number>("report", { work }, { deposit, tgas: 30n });
+  }
+  withdrawReport(id: number) {
+    return this.call<void>("withdraw_report", { id }, { deposit: ONE_YOCTO, tgas: 30n });
+  }
+  /** Council members and the owner: list a pending report or reject it. */
+  reviewReport(id: number, list: boolean) {
+    return this.call<void>("review_report", { id, list }, { deposit: ONE_YOCTO, tgas: 30n });
+  }
   /** Council members: approve a payout within their tier, post bounties, or freeze. */
   councilApprove(reqId: number) {
     return this.call<void>("council_approve", { req_id: reqId }, { deposit: ONE_YOCTO });
@@ -308,6 +331,10 @@ export class Owner extends Caller {
   /** Takes a paid scam report back off the list, with the point it earned. */
   retractBounty(id: number) {
     return this.owner<void>("retract_bounty", { id });
+  }
+  /** Takes a listed report back off the scam list. */
+  retractReport(id: number) {
+    return this.owner<void>("retract_report", { id });
   }
   registerIntentsKey() {
     return this.owner<void>("register_intents_key");
