@@ -6,6 +6,7 @@ mod intents;
 pub mod policy;
 #[cfg(test)]
 mod props;
+pub mod reports;
 mod ring;
 pub mod sales;
 mod spend;

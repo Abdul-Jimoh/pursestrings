@@ -3,6 +3,7 @@ use near_sdk::{AccountId, PublicKey, near};
 
 use crate::bounty::BountyStatus;
 use crate::policy::PolicyOp;
+use crate::reports::ReportStatus;
 use crate::sales::{QuoteDecision, RefundDecision};
 use crate::types::{Asset, Decision, RequestStatus, SpendRequest};
 
@@ -112,6 +113,12 @@ pub enum Event {
     BountyStatus {
         id: u64,
         status: BountyStatus,
+        by: AccountId,
+    },
+    #[event_version("1.0.0")]
+    ReportStatus {
+        id: u64,
+        status: ReportStatus,
         by: AccountId,
     },
     #[event_version("1.0.0")]
