@@ -27,7 +27,7 @@ fn write_report(id: u64, r: &Report) {
     env::storage_write(&report_key(id), &to_vec(r).expect("report"));
 }
 
-fn next_report_id() -> u64 {
+fn report_count() -> u64 {
     env::storage_read(NEXT_REPORT)
         .and_then(|b| b.try_into().ok())
         .map_or(0, u64::from_le_bytes)
@@ -77,7 +77,7 @@ impl Pursestrings {
             .is_some_and(|r| r.status == ReportStatus::Pending);
         require!(!pending, "your last report is still pending");
         let before = env::storage_usage();
-        let id = next_report_id();
+        let id = report_count();
         env::storage_write(NEXT_REPORT, &(id + 1).to_le_bytes());
         env::storage_write(&pending_key(&who), &id.to_le_bytes());
         write_report(
@@ -153,11 +153,11 @@ impl Pursestrings {
     }
 
     pub fn next_report_id(&self) -> u64 {
-        next_report_id()
+        report_count()
     }
 
     pub fn recent_reports(&self, before: Option<u64>, limit: u32) -> Vec<(u64, Report)> {
-        let next = next_report_id();
+        let next = report_count();
         let end = before.unwrap_or(next).min(next);
         let start = end.saturating_sub(u64::from(limit.min(MAX_PAGE)));
         (start..end)
