@@ -163,3 +163,51 @@ async fn any_council_member_freezes_and_only_the_dao_loosens_after_the_timelock(
     assert_eq!(policy["frozen"], true);
     Ok(())
 }
+
+#[tokio::test]
+async fn a_report_without_a_bounty_costs_only_its_storage_and_takes_a_person_to_list() -> TestResult
+{
+    let env = Env::new_dao(board).await?;
+    let work = "scam:clrcle.sandbox imitates circle, see tx 4uccokAqXyz";
+    let deposit = 10 * NEAR / 1_000;
+
+    assert!(refused(
+        env.agent_call("report", json!({ "work": work }), deposit)
+            .await
+    ));
+
+    let before = env.balance(&env.purse).await?;
+    let id: u64 = env
+        .call_as(&env.attacker, "report", json!({ "work": work }), deposit)
+        .await?
+        .assert_success()
+        .json()?;
+    settle(&env).await?;
+    let kept = env.balance(&env.purse).await? - before;
+    assert!(kept > 0 && kept < deposit / 2, "kept {kept} of {deposit}");
+
+    assert!(refused(
+        env.call_as(&env.attacker, "report", json!({ "work": work }), deposit)
+            .await
+    ));
+    assert!(refused(
+        env.call_as(
+            &env.attacker,
+            "review_report",
+            json!({ "id": id, "list": true }),
+            1
+        )
+        .await
+    ));
+    as_council(&env, "review_report", json!({ "id": id, "list": true })).await?;
+    let r: Value = env.view("get_report", json!({ "id": id })).await?;
+    assert_eq!(r["status"], "Listed");
+    assert_eq!(r["reviewed_by"], env.council.as_str());
+
+    env.owner_call("retract_report", json!({ "id": id }))
+        .await?
+        .assert_success();
+    let r: Value = env.view("get_report", json!({ "id": id })).await?;
+    assert_eq!(r["status"], "Retracted");
+    Ok(())
+}
