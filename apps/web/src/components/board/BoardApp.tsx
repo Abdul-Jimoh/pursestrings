@@ -448,7 +448,7 @@ export function BoardApp() {
 
       <Block
         label="The scam list"
-        intro="Every paid bounty and every report the council listed. The shop checks each address it's asked about against this list."
+        intro={`Every paid bounty${reportsOn ? " and every report the council listed" : ""}. The shop checks each address it's asked about against this list.`}
         className="border-t border-paper/15"
       >
         {listed.length === 0 ? (
@@ -510,9 +510,12 @@ export function BoardApp() {
                   </a>
                 ))}
                 <p className="mt-2 leading-relaxed text-paper/60">
-                  Approves payouts within its tier, posts bounties and decides reports filed without
-                  one. Any one member can freeze the purse instantly; unfreezing takes a DAO vote
-                  and the timelock.
+                  Approves payouts within its tier
+                  {reportsOn
+                    ? ", posts bounties and decides reports filed without one"
+                    : " and posts bounties"}
+                  . Any one member can freeze the purse instantly; unfreezing takes a DAO vote and
+                  the timelock.
                 </p>
               </dd>
             </div>
