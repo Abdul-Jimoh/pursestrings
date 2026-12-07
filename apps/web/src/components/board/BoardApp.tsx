@@ -8,8 +8,13 @@ import {
   type Bounty,
   loadBoard,
   parseWork,
+  REPORT_DEPOSIT,
+  type Report,
+  type ReportReview,
   type Review,
+  reportStatusText,
   reviews,
+  scamList,
   statusText,
 } from "@/lib/board";
 import { type Proposal, payoutProposals, proposalBond, proposePayout, voteYes } from "@/lib/dao";
@@ -42,6 +47,7 @@ export function BoardApp() {
   const [board, setBoard] = useState<Board | null>(null);
   const [offline, setOffline] = useState(false);
   const [review, setReview] = useState<Map<number, Review>>(new Map());
+  const [advice, setAdvice] = useState<Map<number, ReportReview>>(new Map());
   const [proposals, setProposals] = useState<Map<number, Proposal>>(new Map());
   const [bond, setBond] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
@@ -56,7 +62,10 @@ export function BoardApp() {
       })
       .catch(() => setOffline(true));
     reviews()
-      .then((list) => setReview(new Map(list.map((r) => [r.bountyId, r]))))
+      .then((r) => {
+        setReview(new Map(r.reviews.map((x) => [x.bountyId, x])));
+        setAdvice(new Map(r.reportReviews.map((x) => [x.reportId, x])));
+      })
       .catch(() => {});
     payoutProposals(BOARD_ACCOUNT)
       .then(setProposals)
@@ -108,10 +117,11 @@ export function BoardApp() {
   const isCouncil = me !== null && council.includes(me);
   const tiers = board?.policy.trust?.find((t) => t.asset === "Near")?.tiers ?? [];
   const paid = board?.bounties.filter((b) => b.bounty.status === "Paid") ?? [];
-  const listed = paid.flatMap(({ id, bounty }) => {
-    const w = parseWork(bounty.work ?? "");
-    return w ? [{ id, ...w }] : [];
-  });
+  const listed = board ? scamList(board) : [];
+  const reportsOn = Boolean(board?.reports);
+  const pendingReports = board?.reports?.filter((r) => r.report.status === "Pending") ?? [];
+  const pastReports = board?.reports?.filter((r) => r.report.status !== "Pending") ?? [];
+  const myPending = pendingReports.some((r) => r.report.reporter === me);
 
   const stats = [
     {
@@ -175,6 +185,19 @@ export function BoardApp() {
             the shop
           </Link>
           .
+          {reportsOn && (
+            <>
+              {" "}
+              No bounty open for your address?{" "}
+              <a
+                href="#report"
+                className="underline decoration-paper/30 underline-offset-4 hover:decoration-string"
+              >
+                Report it anyway
+              </a>
+              , with no reward.
+            </>
+          )}
         </p>
         <a
           href="#bounties"
@@ -269,6 +292,84 @@ export function BoardApp() {
         </div>
       </Block>
 
+      {reportsOn && (
+        <Block
+          id="report"
+          label="Report without a bounty"
+          intro="Seen a scam address and no bounty fits? Report it for nothing. The agent checks it with the same rules and tells the council what it found; a council member puts it on the list or turns it down."
+          className="scroll-mt-20 border-b border-paper/15"
+        >
+          <div className="max-w-4xl">
+            {!me && (
+              <p className="text-paper/60">Connect a testnet wallet above to file a report.</p>
+            )}
+            {me && myPending && (
+              <p className="text-paper/60">
+                Your last report is still waiting for the council. You can file the next one once
+                it&rsquo;s decided, or withdraw it below.
+              </p>
+            )}
+            {me && !myPending && <ReportForm busy={busy} act={act} />}
+            <>
+              <h3 className="heading-card mt-12">
+                Waiting for the council{" "}
+                <span className="text-[1rem] font-semibold text-dim-ink">
+                  {pendingReports.length}
+                </span>
+              </h3>
+              {pendingReports.length === 0 ? (
+                <p className="mt-3 text-paper/60">Nothing waiting.</p>
+              ) : (
+                <ul className="mt-5 flex flex-col gap-4">
+                  {pendingReports.map(({ id, report }) => (
+                    <ReportCard
+                      key={id}
+                      id={id}
+                      report={report}
+                      advice={advice.get(id)}
+                      me={me}
+                      isCouncil={isCouncil}
+                      busy={busy}
+                      act={act}
+                    />
+                  ))}
+                </ul>
+              )}
+              {pastReports.length > 0 && (
+                <>
+                  <h3 className="heading-card mt-14">
+                    Decided{" "}
+                    <span className="text-[1rem] font-semibold text-dim-ink">
+                      {pastReports.length}
+                    </span>
+                  </h3>
+                  <ChatLog
+                    count={pastReports.length}
+                    pin={false}
+                    className="mt-5 max-h-152 border-y border-paper/15 py-4 pr-2"
+                  >
+                    <ul className="flex flex-col gap-4">
+                      {pastReports.map(({ id, report }) => (
+                        <ReportCard
+                          key={id}
+                          id={id}
+                          report={report}
+                          advice={advice.get(id)}
+                          me={me}
+                          isCouncil={isCouncil}
+                          busy={busy}
+                          act={act}
+                        />
+                      ))}
+                    </ul>
+                  </ChatLog>
+                </>
+              )}
+            </>
+          </div>
+        </Block>
+      )}
+
       <Block
         label="How trust works"
         intro="Read live from testnet. Points come only from bounties paid in full, so trust is earned on-chain, one payout at a time."
@@ -347,7 +448,7 @@ export function BoardApp() {
 
       <Block
         label="The scam list"
-        intro="Every paid report. The shop checks each address it's asked about against this list."
+        intro="Every paid bounty and every report the council listed. The shop checks each address it's asked about against this list."
         className="border-t border-paper/15"
       >
         {listed.length === 0 ? (
@@ -357,12 +458,12 @@ export function BoardApp() {
             <ul className="flex flex-col border-t border-paper/15">
               {listed.map((e) => (
                 <li
-                  key={e.id}
-                  className="grid gap-1 border-b border-paper/15 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_5rem] md:gap-6"
+                  key={e.source}
+                  className="grid gap-1 border-b border-paper/15 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_7rem] md:gap-6"
                 >
                   <span className="mono min-w-0 break-all text-refused">{e.address}</span>
                   <span className="min-w-0 wrap-break-word text-paper/70">{e.evidence}</span>
-                  <span className="text-dim-ink">#{e.id}</span>
+                  <span className="text-dim-ink">{e.source}</span>
                 </li>
               ))}
             </ul>
@@ -409,8 +510,9 @@ export function BoardApp() {
                   </a>
                 ))}
                 <p className="mt-2 leading-relaxed text-paper/60">
-                  Approves payouts within its tier and posts bounties. Any one member can freeze the
-                  purse instantly; unfreezing takes a DAO vote and the timelock.
+                  Approves payouts within its tier, posts bounties and decides reports filed without
+                  one. Any one member can freeze the purse instantly; unfreezing takes a DAO vote
+                  and the timelock.
                 </p>
               </dd>
             </div>
@@ -469,9 +571,6 @@ function BountyCard({
     b.status === "Submitted" && review !== undefined && review.work === b.work && !review.accepted;
   const reqId = b.req_id;
   const yes = proposal ? Object.values(proposal.votes).filter((v) => v === "Approve").length : 0;
-  const button =
-    "border-2 border-paper px-5 py-2.5 font-extrabold uppercase tracking-[-0.01em] transition-colors hover:bg-paper hover:text-ink disabled:opacity-40";
-
   return (
     <li className="border border-paper/15 bg-ink p-5 md:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -649,6 +748,145 @@ function BountyCard({
             Give it up
           </button>
         </div>
+      )}
+    </li>
+  );
+}
+
+const button =
+  "border-2 border-paper px-5 py-2.5 font-extrabold uppercase tracking-[-0.01em] transition-colors hover:bg-paper hover:text-ink disabled:opacity-40";
+
+function ReportForm({
+  busy,
+  act,
+}: {
+  busy: string | null;
+  act: (label: string, run: () => Promise<unknown>) => void;
+}) {
+  const [work, setWork] = useState("scam:");
+  return (
+    <div>
+      <label htmlFor="report-work" className="label block text-dim-ink">
+        Your report: scam:&lt;address&gt; then your evidence
+      </label>
+      <textarea
+        id="report-work"
+        value={work}
+        onChange={(e) => setWork(e.target.value)}
+        maxLength={256}
+        rows={2}
+        spellCheck={false}
+        className="mono mt-2 w-full resize-y border border-paper/20 bg-ink-2 p-3 text-[0.92rem] text-paper focus:border-string focus:outline-none"
+      />
+      <p className="mt-2 text-[0.95rem] leading-relaxed text-paper/60">
+        Your wallet attaches 0.01 NEAR. The report&rsquo;s storage takes a few thousandths of it and
+        the rest comes straight back. One report waits at a time.
+      </p>
+      <button
+        type="button"
+        disabled={busy !== null || parseWork(work) === null}
+        onClick={() =>
+          act("report", () =>
+            walletCall(
+              BOARD_ACCOUNT,
+              "report",
+              { work: work.trim() },
+              { tgas: 30n, deposit: REPORT_DEPOSIT },
+            ).then(() => setWork("scam:")),
+          )
+        }
+        className={`mt-3 ${button}`}
+      >
+        File the report
+      </button>
+    </div>
+  );
+}
+
+function ReportCard({
+  id,
+  report: r,
+  advice,
+  me,
+  isCouncil,
+  busy,
+  act,
+}: {
+  id: number;
+  report: Report;
+  advice: ReportReview | undefined;
+  me: string | null;
+  isCouncil: boolean;
+  busy: string | null;
+  act: (label: string, run: () => Promise<unknown>) => void;
+}) {
+  const pending = r.status === "Pending";
+  const tone = r.status === "Listed" ? "text-paid" : pending ? "text-wait" : "text-dim-ink";
+  const decide = (list: boolean) =>
+    act(`review-${id}`, () =>
+      walletCall(BOARD_ACCOUNT, "review_report", { id, list }, { tgas: 30n, deposit: "1" }),
+    );
+  return (
+    <li className="border border-paper/15 bg-ink p-5 md:p-6">
+      <p className="label">
+        <span className="text-dim-ink">Report #{id} · </span>
+        <span className={tone}>{reportStatusText[r.status]}</span>
+      </p>
+      <p className="mt-3 text-[0.95rem] text-paper/60">
+        From <span className="mono break-all text-paper/85">{r.reporter}</span>
+        {r.reviewed_by && r.status !== "Withdrawn" && (
+          <>
+            {" "}
+            · decided by <span className="mono break-all text-paper/85">{r.reviewed_by}</span>
+          </>
+        )}
+      </p>
+      <p className="mono mt-3 break-all border-l-2 border-paper/20 pl-3 text-[0.88rem] text-paper/75">
+        {r.work}
+      </p>
+      {advice && (
+        <div className="mt-4 border-l-2 border-string/60 pl-4">
+          <p className="label text-dim-ink">Bounty agent&rsquo;s advice</p>
+          <p className={`mt-2 leading-relaxed ${advice.accepted ? "text-paid" : "text-refused"}`}>
+            {advice.accepted ? "List it: " : "Don't list it: "}
+            {advice.reasons.join(" ")}
+          </p>
+          {advice.note && <p className="mt-1 leading-relaxed text-paper/60">{advice.note}</p>}
+        </div>
+      )}
+      {pending && isCouncil && me !== r.reporter && (
+        <div className="mt-5 flex flex-wrap gap-4">
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => decide(true)}
+            className={button}
+          >
+            Put it on the list
+          </button>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => decide(false)}
+            className={button}
+          >
+            Turn it down
+          </button>
+        </div>
+      )}
+      {pending && me === r.reporter && (
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() =>
+            act(`withdraw-${id}`, () =>
+              walletCall(BOARD_ACCOUNT, "withdraw_report", { id }, { tgas: 30n, deposit: "1" }),
+            )
+          }
+          className="mt-4 text-[0.95rem] text-dim-ink underline underline-offset-4 hover:text-paper disabled:opacity-40"
+        >
+          Withdraw it
+        </button>
       )}
     </li>
   );

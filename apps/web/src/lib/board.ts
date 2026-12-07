@@ -36,6 +36,29 @@ export interface Review {
   tx?: string;
 }
 
+/** Mirrors `contracts/pursestrings/src/reports.rs`. */
+export type ReportStatus = "Pending" | "Listed" | "Rejected" | "Withdrawn" | "Retracted";
+
+export interface Report {
+  reporter: string;
+  work: string;
+  at: number;
+  status: ReportStatus;
+  reviewed_by: string | null;
+}
+
+/** The agent's advice on a report; the agent key can't list or reject one. */
+export interface ReportReview {
+  reportId: number;
+  work: string;
+  accepted: boolean;
+  reasons: string[];
+  note: string | null;
+}
+
+/** 0.01 NEAR: more than a report's storage; the contract returns the rest. */
+export const REPORT_DEPOSIT = "10000000000000000000000";
+
 export interface Contributor {
   account: string;
   points: number;
@@ -47,6 +70,8 @@ export interface Board {
   policy: Policy;
   balance: string;
   bounties: { id: number; bounty: Bounty; request: Request | null }[];
+  /** Null while the board runs code from before reports. */
+  reports: { id: number; report: Report }[] | null;
   contributors: Contributor[];
 }
 
@@ -66,12 +91,13 @@ async function balanceOf(account: string): Promise<string> {
 
 /** Everything on the board comes from the chain; only the agent's reviews come from our server. */
 export async function loadBoard(account = BOARD_ACCOUNT): Promise<Board> {
-  const [owner, policy, balance, list, requests] = await Promise.all([
+  const [owner, policy, balance, list, requests, reports] = await Promise.all([
     view<string>(account, "owner"),
     fetchPolicy(account),
     balanceOf(account),
     view<[number, Bounty][]>(account, "recent_bounties", { limit: 100 }),
     view<[number, Request][]>(account, "recent_requests", { limit: 100 }),
+    view<[number, Report][]>(account, "recent_reports", { limit: 100 }).catch(() => null),
   ]);
   const byReq = new Map(requests);
   const claimants = [
@@ -92,12 +118,16 @@ export async function loadBoard(account = BOARD_ACCOUNT): Promise<Board> {
       bounty,
       request: bounty.req_id === null ? null : (byReq.get(bounty.req_id) ?? null),
     })),
+    reports: reports?.map(([id, report]) => ({ id, report })) ?? null,
     contributors: records.sort((a, b) => b.points - a.points),
   };
 }
 
 export const reviews = () =>
-  call<{ reviews: Review[] }>("/api/board/reviews").then((r) => r.reviews);
+  call<{ reviews: Review[]; reportReviews?: ReportReview[] }>("/api/board/reviews").then((r) => ({
+    reviews: r.reviews,
+    reportReviews: r.reportReviews ?? [],
+  }));
 
 export function parseWork(work: string): { address: string; evidence: string } | null {
   const m = /^scam:(\S+)\s+([\s\S]+)$/.exec(work.trim());
@@ -113,3 +143,25 @@ export const statusText: Record<BountyStatus, string> = {
   Closed: "Closed",
   Retracted: "Retracted by the DAO",
 };
+
+export const reportStatusText: Record<ReportStatus, string> = {
+  Pending: "Waiting for the council",
+  Listed: "On the list",
+  Rejected: "Not listed",
+  Withdrawn: "Withdrawn",
+  Retracted: "Retracted by the DAO",
+};
+
+/** Paid bounties and listed reports, as the shop's checks read them. */
+export function scamList(board: Board): { address: string; evidence: string; source: string }[] {
+  return [
+    ...board.bounties.flatMap(({ id, bounty }) => {
+      const w = bounty.status === "Paid" ? parseWork(bounty.work ?? "") : null;
+      return w ? [{ ...w, source: `Bounty #${id}` }] : [];
+    }),
+    ...(board.reports ?? []).flatMap(({ id, report }) => {
+      const w = report.status === "Listed" ? parseWork(report.work) : null;
+      return w ? [{ ...w, source: `Report #${id}` }] : [];
+    }),
+  ];
+}
