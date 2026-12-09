@@ -23,8 +23,8 @@ import type {
 
 const TGAS = 10n ** 12n;
 const ONE_YOCTO = 1n;
-/** 0.01 NEAR: more than a report's storage; the rest is refunded. */
-export const REPORT_DEPOSIT = 10n ** 22n;
+/** 0.06 NEAR: the 0.05 bond plus more than a report's storage; the rest is refunded. */
+export const REPORT_DEPOSIT = 6n * 10n ** 22n;
 
 export interface Outcome<T> {
   ok: boolean;
@@ -139,6 +139,9 @@ export class Pursestrings {
   report(id: number) {
     return this.view<Report | null>("get_report", { id });
   }
+  pendingReportCount() {
+    return this.view<number>("pending_report_count", {});
+  }
   recentReports(limit = 20, before?: number) {
     return this.view<[number, Report][]>("recent_reports", {
       limit,
@@ -238,7 +241,10 @@ export class Caller {
   submitBounty(id: number, work: string) {
     return this.call<void>("submit_bounty", { id, work }, { deposit: ONE_YOCTO, tgas: 30n });
   }
-  /** Files `scam:<address> <evidence>` with no bounty; what the storage doesn't use comes back. */
+  /**
+   * Files `scam:<address> <evidence>` with no bounty. The bond comes back if the report is
+   * listed or withdrawn; what the storage doesn't use comes back at once.
+   */
   fileReport(work: string, deposit = REPORT_DEPOSIT) {
     return this.call<number>("report", { work }, { deposit, tgas: 30n });
   }

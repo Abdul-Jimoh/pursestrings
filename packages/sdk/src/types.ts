@@ -186,6 +186,8 @@ export interface Report {
   at: number;
   status: ReportStatus;
   reviewed_by: string | null;
+  /** Held until decided: back to the reporter if listed or withdrawn, kept if turned down. */
+  bond: U128;
 }
 
 export interface TrustRecord {

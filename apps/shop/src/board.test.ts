@@ -267,7 +267,10 @@ describe("bounty agent", () => {
   });
 
   const report = (id: number, work: string, status: Report["status"] = "Pending") =>
-    [id, { reporter: "bob.testnet", work, at: 0, status, reviewed_by: null }] as [number, Report];
+    [id, { reporter: "bob.testnet", work, at: 0, status, reviewed_by: null, bond: "0" }] as [
+      number,
+      Report,
+    ];
 
   it("reviews a report filed without a bounty once, as advice, and never asks for money", async () => {
     const s = setup([bounty(1, "scam:circ1e.testnet https://example.com", "Paid")]);
