@@ -313,7 +313,7 @@ export function BoardApp() {
         <Block
           id="report"
           label="Report without a bounty"
-          intro="Seen a scam address and no bounty fits? Report it for nothing. The agent checks it with the same rules and tells the council what it found; a council member puts it on the list or turns it down."
+          intro="Seen a scam address and no bounty fits? Report it with no reward, just a small bond you get back if it's listed. The agent checks it with the same rules and tells the council what it found; a council member puts it on the list or turns it down."
           className="scroll-mt-20 border-b border-paper/15"
         >
           <div className="max-w-4xl">
