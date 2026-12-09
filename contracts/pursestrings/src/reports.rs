@@ -1,14 +1,37 @@
 use near_sdk::borsh::{from_slice, to_vec};
+use near_sdk::json_types::U128;
 use near_sdk::{AccountId, NearToken, Promise, assert_one_yocto, env, near, require};
 
 use crate::events::Event;
-use crate::types::MAX_PURPOSE_BYTES;
+use crate::sales::{hold, release};
+use crate::types::{Asset, MAX_PURPOSE_BYTES};
 use crate::{Pursestrings, PursestringsExt, now_s};
 
 const MAX_PAGE: u32 = 100;
 
+/// 0.05 NEAR, held until a person decides: back to the reporter when the report is listed or
+/// withdrawn, kept by the purse when it's turned down, so junk costs the one who files it.
+pub const REPORT_BOND: u128 = 5 * 10u128.pow(22);
+/// So a flood of accounts can't bury the council's queue.
+pub const MAX_PENDING_REPORTS: u64 = 50;
+
 // Raw storage keys outside the contract struct, so live accounts upgrade without a state rewrite.
 const NEXT_REPORT: &[u8] = b"next_report";
+const PENDING_REPORTS: &[u8] = b"reports_pending";
+
+fn bond_key(id: u64) -> Vec<u8> {
+    [b"bond:".as_slice(), &id.to_le_bytes()].concat()
+}
+
+fn pending_reports() -> u64 {
+    env::storage_read(PENDING_REPORTS)
+        .and_then(|b| b.try_into().ok())
+        .map_or(0, u64::from_le_bytes)
+}
+
+fn set_pending_reports(n: u64) {
+    env::storage_write(PENDING_REPORTS, &n.to_le_bytes());
+}
 
 fn report_key(id: u64) -> Vec<u8> {
     [b"report:".as_slice(), &id.to_le_bytes()].concat()
@@ -56,12 +79,13 @@ pub struct Report {
     pub at: u64,
     pub status: ReportStatus,
     pub reviewed_by: Option<AccountId>,
+    pub bond: U128,
 }
 
 #[near]
 impl Pursestrings {
-    /// Anyone files a report. The reporter pays for its storage and gets back what's left of
-    /// the deposit, and has one report pending at a time.
+    /// Anyone files a report, attaching the bond plus its storage; what's left of the deposit
+    /// comes back. One report pending per account, and at most `MAX_PENDING_REPORTS` in all.
     #[payable]
     pub fn report(&mut self, work: String) -> u64 {
         let who = env::predecessor_account_id();
@@ -76,6 +100,11 @@ impl Pursestrings {
             .and_then(read_report)
             .is_some_and(|r| r.status == ReportStatus::Pending);
         require!(!pending, "your last report is still pending");
+        let waiting = pending_reports();
+        require!(
+            waiting < MAX_PENDING_REPORTS,
+            "the council's queue is full; try again once it has decided some"
+        );
         let before = env::storage_usage();
         let id = report_count();
         env::storage_write(NEXT_REPORT, &(id + 1).to_le_bytes());
@@ -88,15 +117,19 @@ impl Pursestrings {
                 at: now_s(),
                 status: ReportStatus::Pending,
                 reviewed_by: None,
+                bond: U128(REPORT_BOND),
             },
         );
+        set_pending_reports(waiting + 1);
+        hold(&Asset::Near, &bond_key(id), REPORT_BOND);
         let cost = env::storage_byte_cost()
             .as_yoctonear()
-            .saturating_mul(u128::from(env::storage_usage().saturating_sub(before)));
+            .saturating_mul(u128::from(env::storage_usage().saturating_sub(before)))
+            + REPORT_BOND;
         let deposit = env::attached_deposit().as_yoctonear();
         require!(
             deposit >= cost,
-            format!("attach at least {cost} yoctoNEAR for the report's storage")
+            format!("attach at least {cost} yoctoNEAR: the bond plus the report's storage")
         );
         if deposit > cost {
             let _ = Promise::new(who.clone()).transfer(NearToken::from_yoctonear(deposit - cost));
@@ -156,6 +189,10 @@ impl Pursestrings {
         report_count()
     }
 
+    pub fn pending_report_count(&self) -> u64 {
+        pending_reports()
+    }
+
     pub fn recent_reports(&self, before: Option<u64>, limit: u32) -> Vec<(u64, Report)> {
         let next = report_count();
         let end = before.unwrap_or(next).min(next);
@@ -168,9 +205,19 @@ impl Pursestrings {
 }
 
 impl Pursestrings {
+    /// Settles the bond when a report leaves the queue: listed or withdrawn, it goes back to
+    /// the reporter; turned down, it stays with the purse.
     fn set_report(&self, id: u64, mut r: Report, by: AccountId) {
         if r.status != ReportStatus::Withdrawn {
             r.reviewed_by = Some(by.clone());
+        }
+        if r.status != ReportStatus::Retracted {
+            set_pending_reports(pending_reports().saturating_sub(1));
+            release(&Asset::Near, &bond_key(id), r.bond.0);
+            if r.status != ReportStatus::Rejected {
+                let _ =
+                    Promise::new(r.reporter.clone()).transfer(NearToken::from_yoctonear(r.bond.0));
+            }
         }
         let status = r.status;
         write_report(id, &r);
@@ -210,7 +257,7 @@ mod tests {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).is_err()
     }
 
-    const STORAGE: u128 = 10u128.pow(22);
+    const STORAGE: u128 = REPORT_BOND + 10u128.pow(22);
 
     #[test]
     fn a_report_needs_no_bounty_and_council_lists_it() {
@@ -298,5 +345,61 @@ mod tests {
         call_as("owner.near", 1);
         c.retract_report(id);
         assert_eq!(c.get_report(id).unwrap().status, ReportStatus::Retracted);
+    }
+
+    fn held() -> u128 {
+        crate::sales::tests_held_near()
+    }
+
+    #[test]
+    fn the_bond_is_held_then_returned_on_listing_and_kept_on_rejection() {
+        let mut c = board();
+        call_as("alice.near", STORAGE);
+        let listed = c.report(WORK.into());
+        call_as("bob.near", STORAGE);
+        let junk = c.report("scam:someone.near I don't like them".into());
+        assert_eq!(held(), 2 * REPORT_BOND);
+        assert_eq!(c.pending_report_count(), 2);
+
+        call_as("council.near", 1);
+        c.review_report(listed, true);
+        assert_eq!(held(), REPORT_BOND);
+        call_as("council.near", 1);
+        c.review_report(junk, false);
+        assert_eq!(held(), 0);
+        assert_eq!(c.pending_report_count(), 0);
+
+        call_as("bob.near", STORAGE);
+        let mine = c.report(WORK.into());
+        call_as("bob.near", 1);
+        c.withdraw_report(mine);
+        assert_eq!(held(), 0);
+        assert_eq!(c.pending_report_count(), 0);
+    }
+
+    #[test]
+    fn the_bond_alone_does_not_cover_storage() {
+        let mut c = board();
+        call_as("alice.near", REPORT_BOND);
+        assert!(fails(|| {
+            c.report(WORK.into());
+        }));
+    }
+
+    #[test]
+    fn the_queue_has_a_cap() {
+        let mut c = board();
+        for i in 0..MAX_PENDING_REPORTS {
+            call_as(&format!("r{i}.near"), STORAGE);
+            c.report(WORK.into());
+        }
+        call_as("late.near", STORAGE);
+        assert!(fails(|| {
+            c.report(WORK.into());
+        }));
+        call_as("council.near", 1);
+        c.review_report(0, false);
+        call_as("late.near", STORAGE);
+        c.report(WORK.into());
     }
 }

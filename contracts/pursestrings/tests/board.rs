@@ -66,6 +66,10 @@ fn payout(id: u64, to: &AccountId, milli: u128) -> Value {
     })
 }
 
+async fn held(env: &Env) -> TestResult<u128> {
+    Ok(env.view::<String>("owed_near", json!({})).await?.parse()?)
+}
+
 async fn settle(env: &Env) -> TestResult {
     env.sandbox.fast_forward(4).await?;
     Ok(())
@@ -165,11 +169,11 @@ async fn any_council_member_freezes_and_only_the_dao_loosens_after_the_timelock(
 }
 
 #[tokio::test]
-async fn a_report_without_a_bounty_costs_only_its_storage_and_takes_a_person_to_list() -> TestResult
-{
+async fn a_report_holds_a_bond_that_comes_back_if_listed_and_stays_if_turned_down() -> TestResult {
     let env = Env::new_dao(board).await?;
     let work = "scam:clrcle.sandbox imitates circle, see tx 4uccokAqXyz";
-    let deposit = 10 * NEAR / 1_000;
+    let bond = 50 * NEAR / 1_000;
+    let deposit = 100 * NEAR / 1_000;
 
     assert!(refused(
         env.agent_call("report", json!({ "work": work }), deposit)
@@ -184,7 +188,11 @@ async fn a_report_without_a_bounty_costs_only_its_storage_and_takes_a_person_to_
         .json()?;
     settle(&env).await?;
     let kept = env.balance(&env.purse).await? - before;
-    assert!(kept > 0 && kept < deposit / 2, "kept {kept} of {deposit}");
+    assert!(
+        kept > bond && kept < bond + 10 * NEAR / 1_000,
+        "kept {kept} of {deposit}"
+    );
+    assert_eq!(held(&env).await?, bond);
 
     assert!(refused(
         env.call_as(&env.attacker, "report", json!({ "work": work }), deposit)
@@ -199,10 +207,35 @@ async fn a_report_without_a_bounty_costs_only_its_storage_and_takes_a_person_to_
         )
         .await
     ));
+    let before = env.balance(&env.purse).await?;
     as_council(&env, "review_report", json!({ "id": id, "list": true })).await?;
+    settle(&env).await?;
+    // The council's 1 yocto confirmation lands in the purse.
+    assert_eq!(before + 1 - env.balance(&env.purse).await?, bond);
+    assert_eq!(held(&env).await?, 0);
     let r: Value = env.view("get_report", json!({ "id": id })).await?;
     assert_eq!(r["status"], "Listed");
     assert_eq!(r["reviewed_by"], env.council.as_str());
+
+    let junk: u64 = env
+        .call_as(
+            &env.shop,
+            "report",
+            json!({ "work": "scam:someone.sandbox meh" }),
+            deposit,
+        )
+        .await?
+        .assert_success()
+        .json()?;
+    settle(&env).await?;
+    let before = env.balance(&env.purse).await?;
+    as_council(&env, "review_report", json!({ "id": junk, "list": false })).await?;
+    settle(&env).await?;
+    assert!(
+        env.balance(&env.purse).await? + NEAR / 1_000 > before,
+        "the bond stays"
+    );
+    assert_eq!(held(&env).await?, 0);
 
     env.owner_call("retract_report", json!({ "id": id }))
         .await?

@@ -46,7 +46,12 @@ fn held_near() -> u128 {
     read_u128(OWED_NEAR)
 }
 
-fn hold(asset: &Asset, key: &[u8], amount: u128) {
+#[cfg(test)]
+pub(crate) fn tests_held_near() -> u128 {
+    held_near()
+}
+
+pub(crate) fn hold(asset: &Asset, key: &[u8], amount: u128) {
     if *asset == Asset::Near {
         write_u128(key, read_u128(key) + amount);
         write_u128(OWED_NEAR, held_near() + amount);
@@ -55,7 +60,7 @@ fn hold(asset: &Asset, key: &[u8], amount: u128) {
 
 /// Releases at most what was held under `key`, so an order paid before the account tracked
 /// this releases nothing that newer orders hold.
-fn release(asset: &Asset, key: &[u8], amount: u128) {
+pub(crate) fn release(asset: &Asset, key: &[u8], amount: u128) {
     if *asset == Asset::Near {
         let held = read_u128(key);
         let r = held.min(amount);
