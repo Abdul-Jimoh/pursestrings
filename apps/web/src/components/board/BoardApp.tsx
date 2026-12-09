@@ -10,6 +10,7 @@ import {
   parseWork,
   REPORT_DEPOSIT,
   type Report,
+  type Reporter,
   type ReportReview,
   type Review,
   reportStatusText,
@@ -122,6 +123,22 @@ export function BoardApp() {
   const pendingReports = board?.reports?.filter((r) => r.report.status === "Pending") ?? [];
   const pastReports = board?.reports?.filter((r) => r.report.status !== "Pending") ?? [];
   const myPending = pendingReports.some((r) => r.report.reporter === me);
+  // Reports the agent advises against stay out of the council's way, one click from view.
+  const junk = pendingReports.filter(({ id }) => advice.get(id)?.accepted === false);
+  const credible = pendingReports.filter(({ id }) => advice.get(id)?.accepted !== false);
+  const reportCard = ({ id, report }: { id: number; report: Report }) => (
+    <ReportCard
+      key={id}
+      id={id}
+      report={report}
+      advice={advice.get(id)}
+      reporter={board?.reporters.get(report.reporter)}
+      me={me}
+      isCouncil={isCouncil}
+      busy={busy}
+      act={act}
+    />
+  );
 
   const stats = [
     {
@@ -317,23 +334,22 @@ export function BoardApp() {
                   {pendingReports.length}
                 </span>
               </h3>
-              {pendingReports.length === 0 ? (
+              {credible.length === 0 && junk.length === 0 ? (
                 <p className="mt-3 text-paper/60">Nothing waiting.</p>
               ) : (
-                <ul className="mt-5 flex flex-col gap-4">
-                  {pendingReports.map(({ id, report }) => (
-                    <ReportCard
-                      key={id}
-                      id={id}
-                      report={report}
-                      advice={advice.get(id)}
-                      me={me}
-                      isCouncil={isCouncil}
-                      busy={busy}
-                      act={act}
-                    />
-                  ))}
-                </ul>
+                <ul className="mt-5 flex flex-col gap-4">{credible.map(reportCard)}</ul>
+              )}
+              {junk.length > 0 && (
+                <details className="mt-6 border-t border-paper/15 pt-4">
+                  <summary className="cursor-pointer text-paper/60 hover:text-paper">
+                    Probably junk{" "}
+                    <span className="text-dim-ink">
+                      {junk.length}: the agent advises against listing{" "}
+                      {junk.length === 1 ? "it" : "them"}
+                    </span>
+                  </summary>
+                  <ul className="mt-4 flex flex-col gap-4">{junk.map(reportCard)}</ul>
+                </details>
               )}
               {pastReports.length > 0 && (
                 <>
@@ -348,20 +364,7 @@ export function BoardApp() {
                     pin={false}
                     className="mt-5 max-h-152 border-y border-paper/15 py-4 pr-2"
                   >
-                    <ul className="flex flex-col gap-4">
-                      {pastReports.map(({ id, report }) => (
-                        <ReportCard
-                          key={id}
-                          id={id}
-                          report={report}
-                          advice={advice.get(id)}
-                          me={me}
-                          isCouncil={isCouncil}
-                          busy={busy}
-                          act={act}
-                        />
-                      ))}
-                    </ul>
+                    <ul className="flex flex-col gap-4">{pastReports.map(reportCard)}</ul>
                   </ChatLog>
                 </>
               )}
@@ -782,8 +785,9 @@ function ReportForm({
         className="mono mt-2 w-full resize-y border border-paper/20 bg-ink-2 p-3 text-[0.92rem] text-paper focus:border-string focus:outline-none"
       />
       <p className="mt-2 text-[0.95rem] leading-relaxed text-paper/60">
-        Your wallet attaches 0.01 NEAR. The report&rsquo;s storage takes a few thousandths of it and
-        the rest comes straight back. One report waits at a time.
+        Your wallet attaches 0.06 NEAR: a 0.05 NEAR bond and a little for storage. The bond comes
+        back when the council lists your report, and the purse keeps it if they turn it down, so
+        junk costs the one who files it. One report from you waits at a time.
       </p>
       <button
         type="button"
@@ -810,6 +814,7 @@ function ReportCard({
   id,
   report: r,
   advice,
+  reporter,
   me,
   isCouncil,
   busy,
@@ -818,6 +823,7 @@ function ReportCard({
   id: number;
   report: Report;
   advice: ReportReview | undefined;
+  reporter: Reporter | undefined;
   me: string | null;
   isCouncil: boolean;
   busy: string | null;
@@ -844,6 +850,14 @@ function ReportCard({
           </>
         )}
       </p>
+      {pending && reporter && (
+        <p className="mt-1 text-[0.9rem] text-dim-ink">
+          {reporter.points} {reporter.points === 1 ? "point" : "points"} from bounties ·{" "}
+          {reporter.decided === 0
+            ? "first report"
+            : `${reporter.listed} of ${reporter.decided} earlier ${reporter.decided === 1 ? "report" : "reports"} listed`}
+        </p>
+      )}
       <p className="mono mt-3 break-all border-l-2 border-paper/20 pl-3 text-[0.88rem] text-paper/75">
         {r.work}
       </p>

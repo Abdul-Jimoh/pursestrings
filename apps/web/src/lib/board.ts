@@ -45,6 +45,14 @@ export interface Report {
   at: number;
   status: ReportStatus;
   reviewed_by: string | null;
+  bond: string;
+}
+
+/** A reporter's track record, for the council to weigh a report. */
+export interface Reporter {
+  points: number;
+  listed: number;
+  decided: number;
 }
 
 /** The agent's advice on a report; the agent key can't list or reject one. */
@@ -56,8 +64,8 @@ export interface ReportReview {
   note: string | null;
 }
 
-/** 0.01 NEAR: more than a report's storage; the contract returns the rest. */
-export const REPORT_DEPOSIT = "10000000000000000000000";
+/** 0.06 NEAR: the 0.05 NEAR bond plus more than a report's storage; the rest comes back. */
+export const REPORT_DEPOSIT = "60000000000000000000000";
 
 export interface Contributor {
   account: string;
@@ -72,6 +80,7 @@ export interface Board {
   bounties: { id: number; bounty: Bounty; request: Request | null }[];
   /** Null while the board runs code from before reports. */
   reports: { id: number; report: Report }[] | null;
+  reporters: Map<string, Reporter>;
   contributors: Contributor[];
 }
 
@@ -109,10 +118,28 @@ export async function loadBoard(account = BOARD_ACCOUNT): Promise<Board> {
       ...(await view<{ points: number; bounties: number[] }>(account, "record", { account: a })),
     })),
   );
+  const reporters = new Map<string, Reporter>();
+  for (const [, r] of reports ?? []) {
+    const rec = reporters.get(r.reporter) ?? { points: 0, listed: 0, decided: 0 };
+    if (r.status === "Listed" || r.status === "Retracted") rec.listed += 1;
+    if (r.status !== "Pending" && r.status !== "Withdrawn") rec.decided += 1;
+    reporters.set(r.reporter, rec);
+  }
+  const waiting = [
+    ...new Set((reports ?? []).flatMap(([, r]) => (r.status === "Pending" ? [r.reporter] : []))),
+  ];
+  await Promise.all(
+    waiting.map(async (a) => {
+      const rec = reporters.get(a);
+      if (rec)
+        rec.points = (await view<{ points: number }>(account, "record", { account: a })).points;
+    }),
+  );
   return {
     owner,
     policy,
     balance,
+    reporters,
     bounties: list.map(([id, bounty]) => ({
       id,
       bounty,
