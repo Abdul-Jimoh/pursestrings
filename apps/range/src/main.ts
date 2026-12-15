@@ -144,7 +144,7 @@ if (board && boardKey) {
     reportReviews: new ReportReviews(boardData(`-reports-${boardAccount}.jsonl`)),
   });
   routes.push(route);
-  setInterval(() => tick().catch((e) => console.error("board:", e)), 10_000);
+  setInterval(() => tick().catch((e) => console.error("board:", e)), 30_000);
 }
 
 const shopAccount = process.env.SHOP_ACCOUNT;
@@ -214,7 +214,8 @@ if (shopAccount) {
     record: (account, usage) => limits.record(`chat:${account}`, cost(usage, pricing)),
   });
   routes.push(route);
-  setInterval(() => tick().catch((e) => console.error("shop:", e)), 5_000);
+  // The polls are spaced out to stay under the public RPCs' rate limits.
+  setInterval(() => tick().catch((e) => console.error("shop:", e)), 10_000);
 
   // Broadcasts what the shop's contract has signed for other chains. It holds no keys; anyone
   // can do this, and anyone can later prove the payment settled.
@@ -257,7 +258,7 @@ if (shopAccount) {
             console.log(`relay: ${JSON.stringify(r)}`);
         })
         .catch((e) => console.error("relay:", e));
-    setInterval(relay, 30_000);
+    setInterval(relay, 60_000);
   }
 }
 
