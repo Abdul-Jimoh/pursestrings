@@ -19,6 +19,7 @@ import {
 } from "@pursestrings/shop";
 import { JsonRpcProvider } from "near-api-js";
 import { verifyMessage } from "near-api-js/nep413";
+import { withRpcFallback } from "./fallback.ts";
 import { cost, Limits } from "./limits.ts";
 import { openAiCompatible } from "./model.ts";
 import { rangeServer } from "./server.ts";
@@ -33,6 +34,23 @@ function need(name: string): string {
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
 
 const rpc = env("NEAR_RPC", "https://test.rpc.fastnear.com");
+const mainnetRpc = env("NEAR_MAINNET_RPC", "https://free.rpc.fastnear.com");
+const backups = (name: string, fallback: string) =>
+  env(name, fallback)
+    .split(",")
+    .map((u) => u.trim())
+    .filter(Boolean);
+// near-api-js calls the global fetch, so this reaches the SDK as well as the raw RPC calls.
+globalThis.fetch = withRpcFallback(globalThis.fetch, {
+  [rpc]: backups(
+    "NEAR_RPC_BACKUPS",
+    "https://rpc.testnet.fastnear.com,https://rpc.testnet.near.org",
+  ),
+  [mainnetRpc]: backups(
+    "NEAR_MAINNET_RPC_BACKUPS",
+    "https://rpc.mainnet.fastnear.com,https://rpc.mainnet.near.org",
+  ),
+});
 const account = need("RANGE_ACCOUNT");
 // A hosted deploy passes the key itself as a secret; locally it's read from the credentials file.
 const agentKey =
@@ -100,7 +118,7 @@ const sources = {
 const checkSources = {
   ...sources,
   mainnet: {
-    nearRpc: env("NEAR_MAINNET_RPC", "https://free.rpc.fastnear.com"),
+    nearRpc: mainnetRpc,
     nearTx: env("NEAR_MAINNET_TX_API", "https://tx.main.fastnear.com"),
     blockscout: "",
     evmRpc: env("BASE_MAINNET_RPC", "https://mainnet.base.org"),
