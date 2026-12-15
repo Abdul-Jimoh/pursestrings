@@ -180,6 +180,14 @@ These are the testnet board's tiers ([testnet-setup.ts](apps/shop/scripts/testne
   [test](contracts/pursestrings/src/bounty.rs#L532)).
 - **One open claim per account**, so nobody can sit on every bounty at once
   ([bounty.rs:105](contracts/pursestrings/src/bounty.rs#L105), [test](contracts/pursestrings/src/bounty.rs#L550)).
+- **Anyone can report a scam address without claiming a bounty.** The report holds a 0.05 NEAR
+  bond, which comes back if the council lists the report or the reporter withdraws it, and stays
+  with the purse if the council turns it down, so junk costs the sender. One report per account
+  can wait at a time and at most 50 in all. The bounty agent only advises; a council member
+  decides, never on their own report, and only the owner (the DAO) can retract a listing. Listed
+  reports join the scam list the shop's checks read
+  ([reports.rs:90](contracts/pursestrings/src/reports.rs#L90), [test](contracts/pursestrings/tests/board.rs#L172),
+  [advice](apps/shop/src/board.ts)). Built and tested; the live board gets it through a DAO vote.
 - **Any council member can freeze the board at once**
   ([admin.rs:96](contracts/pursestrings/src/admin.rs#L96)), and the freeze cancels anything
   already queued, so nobody can undo it with an unfreeze they queued earlier. Unfreezing, adding
