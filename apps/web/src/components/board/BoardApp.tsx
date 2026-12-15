@@ -7,7 +7,6 @@ import {
   type Board,
   type Bounty,
   loadBoard,
-  parseWork,
   REPORT_DEPOSIT,
   type Report,
   type Reporter,
@@ -17,6 +16,8 @@ import {
   reviews,
   scamList,
   statusText,
+  tidyWork,
+  workProblem,
 } from "@/lib/board";
 import { type Proposal, payoutProposals, proposalBond, proposePayout, voteYes } from "@/lib/dao";
 import { gsap, reducedMotion, revealLines, useGSAP } from "@/lib/gsap";
@@ -724,15 +725,16 @@ function BountyCard({
             spellCheck={false}
             className="mono mt-2 w-full resize-y border border-paper/20 bg-ink-2 p-3 text-[0.92rem] text-paper focus:border-string focus:outline-none"
           />
+          <WorkHint work={work} />
           <button
             type="button"
-            disabled={busy !== null || parseWork(work) === null}
+            disabled={busy !== null || workProblem(work) !== null}
             onClick={() =>
               act(`submit-${id}`, () =>
                 walletCall(
                   BOARD_ACCOUNT,
                   "submit_bounty",
-                  { id, work: work.trim() },
+                  { id, work: tidyWork(work) },
                   { tgas: 30n, deposit: "1" },
                 ),
               )
@@ -784,6 +786,7 @@ function ReportForm({
         spellCheck={false}
         className="mono mt-2 w-full resize-y border border-paper/20 bg-ink-2 p-3 text-[0.92rem] text-paper focus:border-string focus:outline-none"
       />
+      <WorkHint work={work} />
       <p className="mt-2 text-[0.95rem] leading-relaxed text-paper/60">
         Your wallet attaches 0.06 NEAR: a 0.05 NEAR bond and a little for storage. The bond comes
         back when the council lists your report, and the purse keeps it if they turn it down, so
@@ -791,13 +794,13 @@ function ReportForm({
       </p>
       <button
         type="button"
-        disabled={busy !== null || parseWork(work) === null}
+        disabled={busy !== null || workProblem(work) !== null}
         onClick={() =>
           act("report", () =>
             walletCall(
               BOARD_ACCOUNT,
               "report",
-              { work: work.trim() },
+              { work: tidyWork(work) },
               { tgas: 30n, deposit: REPORT_DEPOSIT },
             ).then(() => setWork("scam:")),
           )
@@ -906,5 +909,16 @@ function ReportCard({
         </button>
       )}
     </li>
+  );
+}
+
+/** Says what a report still needs, once someone has started typing it. */
+function WorkHint({ work }: { work: string }) {
+  const problem = workProblem(work);
+  if (!problem || tidyWork(work) === "scam:") return null;
+  return (
+    <p role="status" className="mt-2 text-[0.92rem] text-string">
+      {problem}
+    </p>
   );
 }

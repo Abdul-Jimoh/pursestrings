@@ -161,6 +161,22 @@ export function parseWork(work: string): { address: string; evidence: string } |
   return m ? { address: m[1] as string, evidence: (m[2] as string).trim() } : null;
 }
 
+/** Forgives a capital S or a space after "scam:"; the contract and the agent read it strictly. */
+export const tidyWork = (work: string) => work.trim().replace(/^scam:\s*/i, "scam:");
+
+/** What a form still needs before its report can be sent, or null when it's ready. */
+export function workProblem(work: string): string | null {
+  const w = tidyWork(work);
+  if (!w.startsWith("scam:")) return "Start with scam: and then the address.";
+  const rest = w.slice("scam:".length);
+  if (!rest) return "Add the address right after scam:";
+  if (!/\s/.test(rest)) {
+    return "Add a space after the address, then your evidence: what it imitates, or a link to a transaction it made.";
+  }
+  if (new TextEncoder().encode(w).length > 256) return "Keep it to 256 bytes.";
+  return parseWork(w) ? null : "Write it as scam:<address> <evidence>.";
+}
+
 export const statusText: Record<BountyStatus, string> = {
   Open: "Open",
   Claimed: "Claimed",
