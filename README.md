@@ -56,7 +56,7 @@ flowchart LR
 | Part | Where | State |
 |---|---|---|
 | Shop contract | [`shop.factory.ps-spike-1028.testnet`](https://testnet.nearblocks.io/address/shop.factory.ps-spike-1028.testnet) | Live on testnet, no access keys, code `FVksmpMe…` (the build of Nov 12) |
-| Bounty board contract | [`board.factory.ps-spike-1028.testnet`](https://testnet.nearblocks.io/address/board.factory.ps-spike-1028.testnet) | Live on testnet, no access keys, same code; owned by the DAO below |
+| Bounty board contract | [`board.factory.ps-spike-1028.testnet`](https://testnet.nearblocks.io/address/board.factory.ps-spike-1028.testnet) | Live on testnet, no access keys, code `63Xj2HiP…` (the shop's code plus reports without a bounty, Dec 15); owned by the DAO below |
 | Community DAO | [`ps-community-1107.testnet`](https://testnet.nearblocks.io/address/ps-community-1107.testnet) | Sputnik DAO v3.2 on testnet; it voted the board's last upgrade in |
 | ProcureBot's account (the Range) | [`range.factory.ps-spike-1028.testnet`](https://testnet.nearblocks.io/address/range.factory.ps-spike-1028.testnet) | Live on testnet on the build of Nov 2 (see Limitations) |
 | Factory | [`factory.ps-spike-1028.testnet`](https://testnet.nearblocks.io/address/factory.ps-spike-1028.testnet) | Live on testnet, no access keys; publishes the code hashes accounts may move to |
@@ -187,7 +187,7 @@ These are the testnet board's tiers ([testnet-setup.ts](apps/shop/scripts/testne
   decides, never on their own report, and only the owner (the DAO) can retract a listing. Listed
   reports join the scam list the shop's checks read
   ([reports.rs:90](contracts/pursestrings/src/reports.rs#L90), [test](contracts/pursestrings/tests/board.rs#L172),
-  [advice](apps/shop/src/board.ts)). Built and tested; the live board gets it through a DAO vote.
+  [advice](apps/shop/src/board.ts)). Live on the board since Dec 15: the DAO voted the upgrade in and its code was delivered in [`BFRwJ7FP…`](https://testnet.nearblocks.io/txns/BFRwJ7FPukJf8Q2uhcabh2WgppyG2XaUy1SfktAXthYp).
 - **Any council member can freeze the board at once**
   ([admin.rs:96](contracts/pursestrings/src/admin.rs#L96)), and the freeze cancels anything
   already queued, so nobody can undo it with an unfreeze they queued earlier. Unfreezing, adding

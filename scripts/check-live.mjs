@@ -17,7 +17,7 @@ const KEYLESS = [
 ];
 const CODE = {
   "shop.factory.ps-spike-1028.testnet": "FVksmpMe",
-  "board.factory.ps-spike-1028.testnet": "FVksmpMe",
+  "board.factory.ps-spike-1028.testnet": "63Xj2HiP",
 };
 
 const post = async (url, body) => {
