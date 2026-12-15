@@ -7,7 +7,7 @@ const B2 = "https://backup-2";
 
 function fake(answers: Record<string, (number | "down")[]>) {
   const calls: string[] = [];
-  const f = (async (input: RequestInfo | URL) => {
+  const f = (async (input: Parameters<typeof fetch>[0]) => {
     const url = String(input);
     calls.push(url);
     const next = answers[url]?.shift() ?? 200;
@@ -38,7 +38,7 @@ describe("withRpcFallback", () => {
 
   it("never retries a contract error, which NEAR returns as a 200", async () => {
     const { f, calls } = fake({});
-    const base = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const base = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       await f(input, init);
       return new Response('{"result":{"error":"MethodNotFound"}}', { status: 200 });
     }) as typeof fetch;
