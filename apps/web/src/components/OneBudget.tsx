@@ -112,7 +112,7 @@ export function OneBudget() {
           <h2 className="display text-[clamp(2.5rem,6.4vw,6.8rem)]">
             $150 a day.
             <br />
-            <span className="text-string">Wherever</span> it&rsquo;s spent.
+            Wherever it&rsquo;s spent.
           </h2>
           <p className="text-[1.05rem] leading-relaxed text-ink/75">
             The owner declares USDC on NEAR, on Base and inside NEAR Intents to be the same unit.

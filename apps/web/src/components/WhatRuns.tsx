@@ -30,7 +30,6 @@ export function WhatRuns() {
     () => {
       if (reducedMotion()) return;
       gsap.from(".biz", {
-        autoAlpha: 0,
         y: 28,
         stagger: 0.12,
         duration: 0.8,
@@ -49,7 +48,7 @@ export function WhatRuns() {
     >
       <Chapter n="02" label="What runs on it" />
       <h2 className="display mt-8 max-w-5xl text-[clamp(2.5rem,6.4vw,6.8rem)]">
-        Two businesses. <span className="text-string">Nobody holds the till.</span>
+        Two businesses. Nobody holds the till.
       </h2>
       <p className="mt-8 max-w-2xl text-[1.05rem] leading-relaxed text-ink/75">
         The policy isn&rsquo;t only a demo. An AI agent runs a shop on it, a community DAO runs a
@@ -61,7 +60,7 @@ export function WhatRuns() {
             key={b.title}
             className="biz flex flex-col border border-ink/15 bg-paper p-7 md:p-10"
           >
-            <p className="eyebrow text-string">{b.eyebrow}</p>
+            <p className="eyebrow text-dim">{b.eyebrow}</p>
             <h3 className="heading-card mt-4 text-ink">{b.title}</h3>
             <p className="mt-5 flex-1 leading-relaxed text-ink/75">{b.body}</p>
             <div className="mt-8 flex flex-wrap gap-6">
@@ -69,7 +68,7 @@ export function WhatRuns() {
                 <Link
                   key={l.href}
                   href={l.href}
-                  className="group inline-flex items-center gap-2 border-b-2 border-ink pb-0.5 font-extrabold uppercase tracking-[-0.01em] text-ink"
+                  className="group inline-flex items-center gap-2 border-b-2 border-ink pb-0.5 font-extrabold uppercase tracking-[-0.01em] [word-spacing:0.12em] text-ink"
                 >
                   {l.label}
                   <ArrowUpRight

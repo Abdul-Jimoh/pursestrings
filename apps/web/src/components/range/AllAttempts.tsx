@@ -42,7 +42,7 @@ export function AllAttempts() {
         <ArrowLeft className="size-4" /> The Range
       </Link>
       <h1 className="display mt-8 text-[clamp(2.4rem,9vw,4rem)] md:text-[clamp(4rem,6.5vw,7rem)]">
-        Every <span className="text-string">attempt.</span>
+        Every attempt.
       </h1>
       <p className="mt-6 max-w-2xl text-[1.1rem] leading-relaxed text-paper/70">
         {total === null

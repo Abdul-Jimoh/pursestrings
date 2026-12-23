@@ -194,7 +194,7 @@ export function ShopApp() {
           The agent&rsquo;s shop · NEAR testnet
         </p>
         <h1 className="shop-title reveal display mt-8 text-[clamp(2.4rem,10vw,4.5rem)] md:text-[clamp(4rem,7.6vw,8.5rem)]">
-          Check before <span className="text-string">you pay.</span>
+          Check before you pay.
         </h1>
         <p className="shop-fade reveal mt-10 max-w-2xl text-[1.1rem] leading-relaxed text-paper/75 md:text-[1.25rem]">
           Give an AI agent any NEAR account or 0x address you&rsquo;re about to pay. It haggles,

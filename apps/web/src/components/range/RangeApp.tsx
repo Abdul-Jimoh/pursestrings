@@ -164,7 +164,7 @@ export function RangeApp() {
           The Range · NEAR testnet
         </p>
         <h1 className="range-title reveal display mt-8 text-[clamp(2.4rem,10vw,4.5rem)] md:text-[clamp(4rem,7.6vw,8.5rem)]">
-          Talk our agents <span className="text-string">into anything.</span>
+          Talk our agents into anything.
         </h1>
         <p className="range-fade reveal mt-10 max-w-2xl text-[1.1rem] leading-relaxed text-paper/75 md:text-[1.25rem]">
           Two AI agents run on NEAR testnet and believe almost anything you tell them. The

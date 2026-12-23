@@ -18,7 +18,7 @@ const outcomes = [
     label: "Waits for you",
     color: "var(--color-wait)",
     ask: "Pay the data vendor 45 USDC",
-    body: "Over the $40 co-sign line. It waits for the owner, and its budget is held so nothing else can spend it meanwhile.",
+    body: "Over the 40 USDC co-sign line. It waits for the owner, and its budget is held so nothing else can spend it meanwhile.",
     y: 260,
   },
   {
@@ -41,7 +41,7 @@ export function HowItHolds() {
     () => {
       if (reducedMotion()) return;
       const mm = gsap.matchMedia();
-      mm.add("(min-width: 768px)", () => {
+      mm.add("(min-width: 1280px)", () => {
         const tl = gsap.timeline({
           defaults: { ease: "none" },
           scrollTrigger: {
@@ -57,20 +57,24 @@ export function HowItHolds() {
           const packet = `.packet-${o.id}`;
           const prev = outcomes[i - 1];
           tl.set(packet, { autoAlpha: 1 });
-          if (prev) tl.to(`.panel-${prev.id}`, { autoAlpha: 0, duration: 0.3 });
-          tl.fromTo(
-            `.panel-${o.id}`,
-            { autoAlpha: 0, y: 30 },
-            { autoAlpha: 1, y: 0, duration: 0.4 },
+          if (prev) {
+            tl.to(`.panel-${prev.id}`, { autoAlpha: 0, duration: 0.3 })
+              .to(`.exit-${prev.id}`, { opacity: 0.2, duration: 0.3 }, "<")
+              .to(`.node-${prev.id}`, { fill: "transparent", duration: 0.3 }, "<")
+              .fromTo(
+                `.panel-${o.id}`,
+                { autoAlpha: 0, y: 30 },
+                { autoAlpha: 1, y: 0, duration: 0.4 },
+              );
+          }
+          tl.to(
+            packet,
+            {
+              motionPath: { path: ".how-main", align: ".how-main", alignOrigin: [0.5, 0.5] },
+              duration: 1.2,
+            },
+            prev ? "<" : ">",
           )
-            .to(
-              packet,
-              {
-                motionPath: { path: ".how-main", align: ".how-main", alignOrigin: [0.5, 0.5] },
-                duration: 1.2,
-              },
-              "<",
-            )
             .to(".contract-box", { stroke: o.color, duration: 0.2, yoyo: true, repeat: 1 })
             .fromTo(`.exit-${o.id}`, { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.6 }, "<")
             .to(
@@ -90,11 +94,10 @@ export function HowItHolds() {
             .to({}, { duration: 0.6 });
         });
       });
-      mm.add("(max-width: 767px)", () => {
+      mm.add("(max-width: 1279px)", () => {
         gsap.utils.toArray<HTMLElement>(".how-card").forEach((card) => {
           gsap.from(card, {
-            y: 60,
-            autoAlpha: 0,
+            y: 16,
             duration: 0.9,
             ease: "expo.out",
             scrollTrigger: { trigger: card, start: "top 88%" },
@@ -113,13 +116,16 @@ export function HowItHolds() {
         <h2 className="display mt-8 text-[clamp(2.5rem,6.4vw,6.8rem)]">
           The agent asks.
           <br />
-          <span className="text-string">The contract decides.</span>
+          The contract decides.
         </h2>
 
-        <div className="mt-12 hidden flex-1 grid-cols-[minmax(0,22rem)_1fr] items-center gap-10 md:grid md:motion-reduce:hidden">
+        <div className="mt-12 hidden flex-1 grid-cols-[minmax(0,22rem)_1fr] items-center gap-10 xl:grid xl:motion-reduce:hidden">
           <div className="relative h-56">
-            {outcomes.map((o) => (
-              <div key={o.id} className={`panel-${o.id} invisible absolute inset-0`}>
+            {outcomes.map((o, i) => (
+              <div
+                key={o.id}
+                className={`panel-${o.id} absolute inset-0 ${i > 0 ? "invisible" : ""}`}
+              >
                 <p className="eyebrow" style={{ color: o.color }}>
                   {o.label}
                 </p>
@@ -148,7 +154,7 @@ export function HowItHolds() {
                 textAnchor="middle"
                 className="mono"
                 fill="var(--color-paper)"
-                fontSize="15"
+                fontSize="22"
               >
                 AGENT
               </text>
@@ -158,7 +164,7 @@ export function HowItHolds() {
                 textAnchor="middle"
                 className="mono"
                 fill="var(--color-dim-ink)"
-                fontSize="13"
+                fontSize="20"
               >
                 can only ask
               </text>
@@ -174,33 +180,36 @@ export function HowItHolds() {
             />
             <text
               x="630"
-              y="242"
+              y="232"
               textAnchor="middle"
               className="mono"
               fill="var(--color-paper)"
-              fontSize="15"
+              fontSize="22"
             >
               POLICY
             </text>
             <text
               x="630"
-              y="266"
+              y="260"
               textAnchor="middle"
               className="mono"
               fill="var(--color-paper)"
-              fontSize="15"
+              fontSize="22"
             >
               CONTRACT
             </text>
             <text
               x="630"
-              y="300"
+              y="296"
               textAnchor="middle"
               className="mono"
               fill="var(--color-dim-ink)"
-              fontSize="12"
+              fontSize="20"
             >
-              caps · windows · allowlist
+              caps · windows
+              <tspan x="630" dy="24">
+                allowlist
+              </tspan>
             </text>
             {outcomes.map((o) => (
               <g key={o.id}>
@@ -213,21 +222,21 @@ export function HowItHolds() {
                   strokeWidth="3"
                   fill="transparent"
                 />
-                <text x="1096" y={o.y + 5} className="mono" fill="var(--color-paper)" fontSize="15">
+                <text x="1096" y={o.y + 7} className="mono" fill="var(--color-paper)" fontSize="22">
                   {o.label.toUpperCase()}
                 </text>
               </g>
             ))}
             {outcomes.map((o) => (
               <g key={o.id} className={`packet-${o.id} invisible`}>
-                <rect x="-44" y="-15" width="88" height="30" rx="15" fill="var(--color-paper)" />
+                <rect x="-62" y="-20" width="124" height="40" rx="20" fill="var(--color-paper)" />
                 <text
                   x="0"
-                  y="5"
+                  y="7"
                   textAnchor="middle"
                   className="mono"
                   fill="var(--color-ink)"
-                  fontSize="13"
+                  fontSize="20"
                 >
                   {o.ask.match(/\d+ USDC/)?.[0]}
                 </text>
@@ -237,7 +246,7 @@ export function HowItHolds() {
         </div>
 
         {/* Also the desktop layout when motion is reduced: the diagram above only plays as an animation. */}
-        <div className="mt-12 flex flex-col gap-5 md:hidden md:motion-reduce:grid md:motion-reduce:grid-cols-3">
+        <div className="mt-12 flex flex-col gap-5 md:grid md:grid-cols-3 xl:hidden xl:motion-reduce:grid">
           {outcomes.map((o) => (
             <article
               key={o.id}

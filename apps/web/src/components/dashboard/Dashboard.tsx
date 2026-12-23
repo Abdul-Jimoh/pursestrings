@@ -163,7 +163,7 @@ export function Dashboard() {
           Dashboard · NEAR testnet
         </p>
         <h1 className="dash-title reveal display mt-8 text-[clamp(2.4rem,10vw,4.5rem)] md:text-[clamp(4rem,7.6vw,8.5rem)]">
-          Hold <span className="text-string">the strings.</span>
+          Hold the strings.
         </h1>
         <p className="dash-fade reveal mt-10 max-w-2xl text-[1.1rem] leading-relaxed text-paper/75 md:text-[1.25rem]">
           What a Pursestrings account allows, spends and waits on, read live from the chain. Anyone

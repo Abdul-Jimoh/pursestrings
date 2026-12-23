@@ -67,7 +67,7 @@ export function RangeTeaser() {
       <div className="mt-8 grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:items-center">
         <div>
           <h2 className="display text-[clamp(2.5rem,6.4vw,6.8rem)]">
-            Talk our agent <span className="text-string">into anything.</span>
+            Talk our agent into anything.
           </h2>
           <p className="mt-8 max-w-lg text-[1.05rem] leading-relaxed text-paper/70">
             A deliberately gullible AI agent guards real testnet funds. Talking it into a payment is
@@ -77,7 +77,7 @@ export function RangeTeaser() {
           <div className="mt-10 flex flex-wrap items-center gap-8">
             <Link
               href="/range#attempt"
-              className="group inline-flex items-center gap-3 border-b-2 border-string pb-1 text-[1.35rem] font-extrabold uppercase tracking-[-0.02em]"
+              className="group inline-flex items-center gap-3 border-b-2 border-string pb-1 text-[1.35rem] font-extrabold uppercase tracking-[-0.02em] [word-spacing:0.12em]"
             >
               Enter the Range{" "}
               <ArrowUpRight

@@ -58,29 +58,29 @@ export function Footer() {
       </p>
       <div className="mt-10 flex flex-col gap-4 border-t border-paper/15 pt-6 md:flex-row md:items-center md:justify-between">
         <p className="eyebrow text-dim-ink">Built at NEAR Hackathon 2026 · Apache-2.0</p>
-        <ul className="eyebrow flex flex-wrap gap-6">
+        <ul className="eyebrow flex flex-wrap gap-x-6">
           <li>
-            <Link href="/shop" className="hover:text-string">
+            <Link href="/shop" className="inline-flex min-h-11 items-center hover:text-string">
               The shop
             </Link>
           </li>
           <li>
-            <Link href="/bounties" className="hover:text-string">
+            <Link href="/bounties" className="inline-flex min-h-11 items-center hover:text-string">
               Bounties
             </Link>
           </li>
           <li>
-            <Link href="/range" className="hover:text-string">
+            <Link href="/range" className="inline-flex min-h-11 items-center hover:text-string">
               The Range
             </Link>
           </li>
           <li>
-            <Link href="/app" className="hover:text-string">
+            <Link href="/app" className="inline-flex min-h-11 items-center hover:text-string">
               Dashboard
             </Link>
           </li>
           <li>
-            <a href={REPO} className="inline-flex items-center gap-1.5 hover:text-string">
+            <a href={REPO} className="inline-flex min-h-11 items-center gap-1.5 hover:text-string">
               GitHub <ArrowUpRight className="size-3.5" />
             </a>
           </li>

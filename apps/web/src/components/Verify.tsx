@@ -100,9 +100,7 @@ export function Verify() {
       className="surface-paper grain relative px-5 py-24 md:px-10 md:py-36"
     >
       <Chapter n="07" label="Verify it yourself" />
-      <h2 className="display mt-8 text-[clamp(2.5rem,6.4vw,6.8rem)]">
-        Don&rsquo;t take <span className="text-string">our</span> word.
-      </h2>
+      <h2 className="display mt-8 text-[clamp(2.5rem,6.4vw,6.8rem)]">Don&rsquo;t take our word.</h2>
       <ul className="proofs mt-14 border-t-2 border-ink">
         {proofs.map((p, i) => (
           <li key={p.claim} className="proof border-b border-ink/20">
@@ -112,7 +110,7 @@ export function Verify() {
             >
               <span className="mono text-dim">{String(i + 1).padStart(2, "0")}</span>
               <span className="text-[1.1rem] leading-snug md:text-[1.35rem]">{p.claim}</span>
-              <span className="eyebrow col-start-2 text-string md:col-start-auto">{p.kind}</span>
+              <span className="eyebrow col-start-2 text-dim md:col-start-auto">{p.kind}</span>
               <ArrowUpRight className="hidden size-5 justify-self-end transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 md:block" />
             </a>
           </li>

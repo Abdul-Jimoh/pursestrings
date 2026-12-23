@@ -82,7 +82,7 @@ export function Ledger() {
         <ArrowLeft className="size-4" /> The shop
       </Link>
       <h1 className="display mt-8 text-[clamp(2.4rem,9vw,4rem)] md:text-[clamp(4rem,6.5vw,7rem)]">
-        The <span className="text-string">ledger.</span>
+        The ledger.
       </h1>
       <p className="mt-6 max-w-2xl text-[1.1rem] leading-relaxed text-paper/70">
         Every order the agent has quoted, newest first, read from the shop&rsquo;s contract on NEAR
@@ -229,7 +229,7 @@ function SectionHead({ title, count, intro }: { title: string; count?: number; i
       <h2 className="heading-section">
         {title}
         {count !== undefined && (
-          <span className="ml-3 text-[1rem] font-semibold tracking-normal text-dim-ink tabular-nums">
+          <span className="ml-3 text-[1rem] font-semibold tracking-normal tabular-nums">
             {count}
           </span>
         )}

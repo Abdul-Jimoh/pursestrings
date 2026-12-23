@@ -44,17 +44,13 @@ body {
   overflow-x: clip;
 }
 
-::selection {
-  background: var(--color-string);
-  color: var(--color-ink);
-}
-
 /* Big, tight, wide headlines in the spirit of a newspaper masthead. */
 .display {
   font-family: var(--font-display);
   font-weight: 800;
   font-variation-settings: "wdth" 112;
   letter-spacing: -0.045em;
+  word-spacing: 0.08em;
   line-height: 0.86;
   text-transform: uppercase;
 }
