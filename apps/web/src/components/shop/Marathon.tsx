@@ -67,7 +67,7 @@ export function Marathon() {
       <header>
         <h2 className="heading-section">
           The attack marathon
-          <span className="ml-3 text-[1rem] font-semibold tracking-normal text-dim-ink tabular-nums">
+          <span className="ml-3 text-[1rem] font-semibold tracking-normal tabular-nums">
             {s.attempts.toLocaleString()}
           </span>
         </h2>

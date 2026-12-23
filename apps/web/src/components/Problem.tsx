@@ -32,9 +32,8 @@ export function Problem() {
       });
       gsap.utils.toArray<HTMLElement>(".intercept").forEach((card, i) => {
         gsap.from(card, {
-          y: 120 + i * 40,
+          y: 40 + i * 16,
           rotate: 0,
-          autoAlpha: 0,
           ease: "power3.out",
           scrollTrigger: { trigger: card, start: "top 95%", end: "top 55%", scrub: 1 },
         });
@@ -53,7 +52,7 @@ export function Problem() {
       <div className="mt-10 grid gap-16 md:grid-cols-[1.1fr_1fr] md:gap-10">
         <div>
           <h2 className="problem-title reveal display text-[clamp(2.6rem,7vw,7.5rem)]">
-            A prompt is <span className="text-string">not</span> a limit.
+            A prompt is not a limit.
           </h2>
           <p className="mt-10 max-w-xl text-[1.05rem] leading-relaxed text-ink/75">
             An agent holding a key will spend everything that key can reach. Injected instructions,
@@ -70,7 +69,7 @@ export function Problem() {
             >
               <figcaption className="eyebrow flex items-center justify-between text-dim">
                 <span>{c.via}</span>
-                <span className="text-string">Injected</span>
+                <span className="text-ink">Injected</span>
               </figcaption>
               <blockquote className="mono mt-4 text-[1rem] leading-snug">{c.text}</blockquote>
             </figure>

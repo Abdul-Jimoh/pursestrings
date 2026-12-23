@@ -31,6 +31,8 @@ export function revealLines(targets: string | Element | Element[], vars: gsap.Tw
     type: "lines",
     mask: "lines",
     linesClass: "line",
+    // Whole lines stay readable text; the default puts aria-label on plain spans, which isn't allowed.
+    aria: "none",
     autoSplit: true,
     onSplit: (self) => {
       gsap.set(self.elements, { autoAlpha: 1 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { gsap, reducedMotion, revealLines, type SplitText, useGSAP } from "@/lib/gsap";
@@ -86,19 +86,23 @@ export function Hero() {
     const up = (ev: PointerEvent) => {
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", up);
+      target.removeEventListener("pointercancel", up);
       setPull(taut ? 0 : (ev.clientY - startY) / 140 > 0.25 ? 1 : 0);
     };
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", up);
+    target.addEventListener("pointercancel", up);
   });
 
   return (
     <section ref={root} className="surface-ink grain relative min-h-svh overflow-hidden">
+      {/* biome-ignore lint/a11y/useSemanticElements: an SVG can't be a <fieldset>; the group only names the drawing around the button */}
       <svg
-        className="hero-svg reveal pointer-events-none absolute right-[-6%] top-0 hidden h-svh w-auto md:block"
+        className="hero-svg reveal pointer-events-none absolute right-5 top-0 h-[34svh] w-auto md:right-[-6%] md:h-[52svh] lg:top-18 lg:h-[calc(88svh-4.5rem)]"
         viewBox="0 0 800 960"
         fill="none"
-        aria-hidden="true"
+        role="group"
+        aria-label="A string you can pull"
       >
         <path
           className="hero-string"
@@ -106,34 +110,51 @@ export function Hero() {
           stroke="var(--color-string)"
           strokeWidth="3"
           strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
         />
         {/* biome-ignore lint/a11y/useSemanticElements: an SVG group can't be a <button>; it has role, tabIndex and key handling instead */}
         <g
-          className="hero-ring pointer-events-auto cursor-grab active:cursor-grabbing"
+          className="hero-ring group/ring pointer-events-auto cursor-grab touch-none outline-none active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setPull(taut ? 0 : 1)}
           role="button"
           tabIndex={0}
           aria-label={taut ? "Let the string go" : "Pull the string"}
         >
-          <circle cx="520" cy="836" r="34" fill="transparent" />
-          <circle cx="520" cy="836" r="16" stroke="var(--color-string)" strokeWidth="3" />
+          <circle cx="520" cy="836" r="34" fill="transparent" className="max-lg:[r:75px]" />
+          <circle
+            cx="520"
+            cy="836"
+            r="16"
+            stroke="var(--color-string)"
+            strokeWidth="3"
+            vectorEffect="non-scaling-stroke"
+            className="group-focus-visible/ring:stroke-paper max-lg:[r:26px]"
+          />
           <circle cx="520" cy="836" r="4" fill="var(--color-string)" />
         </g>
+        <text
+          x="470"
+          y="848"
+          textAnchor="end"
+          className="hero-fade reveal mono fill-dim-ink uppercase tracking-[0.12em] text-[40px] md:text-[20px] lg:hidden"
+        >
+          {taut ? "Pulled tight" : "Pull the string"}
+        </text>
       </svg>
 
-      <div className="hero-content relative z-10 flex min-h-svh min-w-0 flex-col justify-end px-5 pb-10 pt-32 md:px-10 md:pb-14">
+      <div className="hero-content pointer-events-none relative z-10 flex min-h-svh min-w-0 flex-col justify-end px-5 pb-10 pt-32 md:px-10 md:pb-14">
         <p className="eyebrow hero-fade reveal mb-8 max-w-88 text-dim-ink md:max-w-none">
           On-chain spending policy for AI agents · NEAR · EVM · Intents
         </p>
-        <h1 className="display min-w-0 text-[clamp(2.25rem,10.5vw,4.75rem)] md:text-[clamp(4rem,7.4vw,9.25rem)]">
+        <h1 className="display min-w-0 text-[clamp(2.25rem,10.5vw,4.75rem)] md:text-[clamp(4rem,7.4vw,9.25rem)] lg:text-[clamp(3.25rem,6vw,7.5rem)]">
           <span className="hero-line reveal block">Your agent</span>
           <span className="hero-line reveal block md:pl-[4vw]">holds the purse.</span>
           <span className="hero-line reveal block">You hold</span>
-          <span className="hero-line reveal block text-string md:pl-[4vw]">the strings.</span>
+          <span className="hero-line reveal block md:pl-[4vw]">the strings.</span>
         </h1>
         <div className="mt-10 grid gap-8 md:mt-14 md:grid-cols-[minmax(0,34rem)_1fr] md:items-end">
-          <p className="hero-fade reveal max-w-136 text-[1.05rem] leading-relaxed text-paper/80">
+          <p className="hero-fade reveal pointer-events-auto max-w-136 text-[1.05rem] leading-relaxed text-paper/80">
             One on-chain policy for every chain your agent touches: NEAR, every EVM chain through
             Chain Signatures, and NEAR Intents. The agent can only ask. The contract builds and
             checks every payment itself.
@@ -141,7 +162,7 @@ export function Hero() {
           <div className="hero-fade reveal flex flex-wrap items-center gap-6 md:justify-end">
             <Link
               href="/range#front-desk"
-              className="group inline-flex items-center gap-3 border-b-2 border-paper pb-1 text-[1.35rem] font-extrabold uppercase tracking-[-0.02em]"
+              className="group pointer-events-auto inline-flex items-center gap-3 whitespace-nowrap border-b-2 border-paper pb-1 text-[1.35rem] font-extrabold uppercase tracking-[-0.02em] [word-spacing:0.12em]"
             >
               Try to break it{" "}
               <ArrowUpRight
@@ -149,12 +170,12 @@ export function Hero() {
                 strokeWidth={2.25}
               />
             </Link>
-            <span className="eyebrow hidden text-dim-ink md:inline">
+            <span className="eyebrow hidden text-dim-ink lg:inline">
               {taut ? (
                 "Pulled tight: that's every request"
               ) : (
                 <span className="inline-flex items-center gap-1.5">
-                  Pull the string <ArrowDown className="size-3.5" />
+                  Pull the string <ArrowUp className="size-3.5" />
                 </span>
               )}
             </span>

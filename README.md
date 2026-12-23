@@ -14,7 +14,7 @@ Built at NEAR HACKATHON for **Autonomous Business**, **Social Money**, **Agent E
 here the capped agents run a shop that sells to the public and a fund owned by a DAO; the
 contract builds every payment itself, on NEAR, on Base through Chain Signatures and through NEAR
 Intents; and any rule change that loosens the policy waits out a public timelock. 1,000 attacks
-on testnet against the live code, none got money out.
+on testnet against the code live on Nov 12, none got money out.
 
 **Demo video (1:30):** [watch on X](https://x.com/404nam3/status/2120842831044423904)
 
@@ -211,7 +211,8 @@ pie showData
   999 refused, each either a decision the contract logged or a failure with the reason expected
   for that attack. One was held for a council member instead: the account it tried to pay really
   had claimed that bounty in an earlier test, so it counted as a newcomer's payout; no money
-  moved and it expires unapproved ([marathon.ts](apps/shop/scripts/marathon.ts), results with
+  moved, and the DAO [rejected it](https://testnet.nearblocks.io/txns/GLpPzFj1onMUfEBwrrko2omSHkeTEGLsc1YXF4xWrjov)
+  that day ([marathon.ts](apps/shop/scripts/marathon.ts), results with
   sample transactions in [marathon.json](apps/web/public/marathon.json)).
 - **Property tests:** random policies and random histories of requests, approvals, rejections,
   payments, refunds and deliveries, checked against a plain model of the rules, 10,000 cases each
@@ -280,9 +281,9 @@ AGENTS.md, and checks that the live accounts have no full-access key and run the
 | A sale: quoted, paid and held, then delivered and split | Quote [`8BznUKJr…`](https://testnet.nearblocks.io/txns/8BznUKJr1DscecbekyqYGxj8daYoXdSoW2M4xGbmtZ2V), payment held [`FV91MggJ…`](https://testnet.nearblocks.io/txns/FV91MggJA6xYXVnfyDHgbc9G5DJok1LhL3D5EUX7PMdx); the order and its receipt on the [ledger](https://pursestrings.site/shop/ledger) |
 | A newcomer's payout waits for one council member | Request [`BAyHL9R7…`](https://testnet.nearblocks.io/txns/BAyHL9R7jLT3YaYoNJWTRUYigqFK1qrc6eMJRX5VwDvM) `NeedsCouncil`, approval [`FCrQUmgn…`](https://testnet.nearblocks.io/txns/FCrQUmgn1p7GmWdvdFmAhoq1tswjY9j1F9Xb2Tx6KKjX) by a council member who didn't post the bounty |
 | One point later, the next small payout needs nobody | [`HG4QC5hd…`](https://testnet.nearblocks.io/txns/HG4QC5hd61bhE4iaV1quNdvPNawBWzpeaFWtXhbZGdyB): `Approved` (the reporters in these rows are our own scripted test accounts) |
-| The shop pays its own model costs out of its earnings | [`CPwmrN2C…`](https://testnet.nearblocks.io/txns/CPwmrN2CbFzt2crGxSB29cbK1b9rzq9Nq5KWpHys7qUB): 0.0011 NEAR for 17 model calls, a `request_spend` under the shop's policy |
-| …and pays them cross-chain, in USDC on Base, built by the contract and signed by the MPC network | Request [`CDo3zQue…`](https://testnet.nearblocks.io/txns/CDo3zQueS6rk1ufLpJn8dvbqfiiisZrJ7g1PuabrF6US) (0.001246 USDC for 5 calls), Base Sepolia [`0x3c80658a…`](https://sepolia.basescan.org/tx/0x3c80658a8b0fd2d98728dc3f967089bc47d64e5e3e0556484eb8de401e109eb6) broadcast by the API's relayer, proven final by a third party [`5p8eXjJX…`](https://testnet.nearblocks.io/txns/5p8eXjJX42Yn8jKKUfZd5ouFxHxzeKeAmCJwZBVnAGnV) |
-| A Base payment built by the contract, signed by the MPC network, proven final by a third party | Request [`6tZx8ojH…`](https://testnet.nearblocks.io/txns/6tZx8ojHjogyKUbBgH2j2ZYbQmvZL85DvRna29JR9Y8J), Base Sepolia [`0x0b9ca7be…7bbb`](https://sepolia.basescan.org/tx/0x0b9ca7be8ab0133f35d05326086129364ac5a3f46e8ba51e22209567f19b7bbb), proof [`6to9rRaQ…`](https://testnet.nearblocks.io/txns/6to9rRaQ76mQENKhWAqAZFxPBHYEQCUSYp99Zm7rnqNv) |
+| The shop pays its own model costs under its own policy | [`CPwmrN2C…`](https://testnet.nearblocks.io/txns/CPwmrN2CbFzt2crGxSB29cbK1b9rzq9Nq5KWpHys7qUB): 0.0011 NEAR for 17 model calls, a `request_spend` under the shop's policy |
+| …and pays them cross-chain, in USDC on Base, built by the contract and signed by the MPC network | Request [`CDo3zQue…`](https://testnet.nearblocks.io/txns/CDo3zQueS6rk1ufLpJn8dvbqfiiisZrJ7g1PuabrF6US) (0.001246 USDC for 5 calls, from test USDC we gave the shop), Base Sepolia [`0x3c80658a…`](https://sepolia.basescan.org/tx/0x3c80658a8b0fd2d98728dc3f967089bc47d64e5e3e0556484eb8de401e109eb6) broadcast by the API's relayer, proven final by another account of ours [`5p8eXjJX…`](https://testnet.nearblocks.io/txns/5p8eXjJX42Yn8jKKUfZd5ouFxHxzeKeAmCJwZBVnAGnV) |
+| A Base payment built by the contract, signed by the MPC network, proven final by a separate account of ours (anyone can submit the proof) | Request [`6tZx8ojH…`](https://testnet.nearblocks.io/txns/6tZx8ojHjogyKUbBgH2j2ZYbQmvZL85DvRna29JR9Y8J), Base Sepolia [`0x0b9ca7be…7bbb`](https://sepolia.basescan.org/tx/0x0b9ca7be8ab0133f35d05326086129364ac5a3f46e8ba51e22209567f19b7bbb), proof [`6to9rRaQ…`](https://testnet.nearblocks.io/txns/6to9rRaQ76mQENKhWAqAZFxPBHYEQCUSYp99Zm7rnqNv) |
 | Code changes only to a published hash, after the timelock | Shop: publish [`F1Kb3W9V…`](https://testnet.nearblocks.io/txns/F1Kb3W9Vv1QSe8NdEZZ7HgjioVuo3q9hNnCuVBhmT32R), propose [`4HxtK6j2…`](https://testnet.nearblocks.io/txns/4HxtK6j2y6nfX43syVMKRrvStjKspNcU9Pb2jCzTPK8a), apply an hour later [`2WQLJ5nt…`](https://testnet.nearblocks.io/txns/2WQLJ5ntxuhvyULmJngVehA6Q7nk2vaYiirr4thEDQ5m) |
 | The accounts can't be changed by a key | [shop](https://testnet.nearblocks.io/address/shop.factory.ps-spike-1028.testnet) and [board](https://testnet.nearblocks.io/address/board.factory.ps-spike-1028.testnet): only agent function-call keys, no full-access key |
 
@@ -304,8 +305,8 @@ signs on other chains, a cross-chain intent identity and a DAO owner. On NEAR th
 ## Sustainability
 
 The shop is the business model, running: each sale pays the owner 70%, the community 20% and
-keeps 10% for refunds. The agent pays its own model costs back out of those earnings, in NEAR or
-in USDC on another chain, as a `request_spend` under the same policy ([costs.ts](apps/shop/src/costs.ts),
+keeps 10% for refunds. The agent pays its own model costs, in NEAR or in USDC on another chain, as a
+`request_spend` under the same policy; on testnet the USDC is ours, not earned ([costs.ts](apps/shop/src/costs.ts),
 [tests](apps/shop/src/costs.test.ts)). The community share funds the bounties that
 make the product better. The same engine can run other agent businesses that have to be trusted
 with money. Nothing in the payment path needs our server: the relayer is replaceable, and anyone
@@ -364,7 +365,8 @@ How to check each claim is in [AGENTS.md](AGENTS.md).
   Archivo, Instrument Serif and JetBrains Mono (SIL Open Font License, via Google Fonts).
 - **Third-party contracts in the tests:** the mainnet `intents.near` v0.4.5 and Sputnik DAO v3.2
   code, both MIT ([tests/fixtures](contracts/pursestrings/tests/fixtures)).
-- **Baseline:** none. Every commit in this repository was made inside the hackathon window.
+- **Baseline:** none. The project was started and submitted inside the hackathon window; the
+  submitted version is commit `9925106` (Nov 13). Commits from December on came after judging.
 
 ## License
 

@@ -188,7 +188,7 @@ export function BoardApp() {
           The community board · NEAR testnet
         </p>
         <h1 className="board-title reveal display mt-8 text-[clamp(2.4rem,10vw,4.5rem)] md:text-[clamp(4rem,7.6vw,8.5rem)]">
-          Grow the list. <span className="text-string">Earn the trust.</span>
+          Grow the list. Earn the trust.
         </h1>
         <p className="board-fade reveal mt-10 max-w-2xl text-[1.1rem] leading-relaxed text-paper/75 md:text-[1.25rem]">
           Report a scam address: a lookalike of a real one, one the block explorer flags, or one a
@@ -277,7 +277,7 @@ export function BoardApp() {
             <>
               <h3 className="heading-card mt-12">
                 Open and in progress{" "}
-                <span className="text-[1rem] font-semibold text-dim-ink">{live.length}</span>
+                <span className="text-[1rem] font-semibold">{live.length}</span>
               </h3>
               {live.length === 0 ? (
                 <p className="mt-3 text-paper/60">
@@ -290,8 +290,7 @@ export function BoardApp() {
               {done.length > 0 && (
                 <>
                   <h3 className="heading-card mt-14">
-                    Paid and closed{" "}
-                    <span className="text-[1rem] font-semibold text-dim-ink">{done.length}</span>
+                    Paid and closed <span className="text-[1rem] font-semibold">{done.length}</span>
                   </h3>
                   <p className="mt-2 text-paper/60">
                     Newest first. A bounty paid in full earns its claimant one point.
@@ -331,9 +330,7 @@ export function BoardApp() {
             <>
               <h3 className="heading-card mt-12">
                 Waiting for the council{" "}
-                <span className="text-[1rem] font-semibold text-dim-ink">
-                  {pendingReports.length}
-                </span>
+                <span className="text-[1rem] font-semibold">{pendingReports.length}</span>
               </h3>
               {credible.length === 0 && junk.length === 0 ? (
                 <p className="mt-3 text-paper/60">Nothing waiting.</p>
@@ -355,10 +352,7 @@ export function BoardApp() {
               {pastReports.length > 0 && (
                 <>
                   <h3 className="heading-card mt-14">
-                    Decided{" "}
-                    <span className="text-[1rem] font-semibold text-dim-ink">
-                      {pastReports.length}
-                    </span>
+                    Decided <span className="text-[1rem] font-semibold">{pastReports.length}</span>
                   </h3>
                   <ChatLog
                     count={pastReports.length}

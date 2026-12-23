@@ -76,7 +76,7 @@ export function NothingToTrust() {
     <section ref={root} className="surface-ink grain relative px-5 py-24 md:px-10 md:py-36">
       <Chapter n="05" label="Nothing to trust" dark />
       <h2 className="display mt-8 max-w-5xl text-[clamp(2.5rem,6.4vw,6.8rem)]">
-        No server <span className="text-paper/45">in the</span> middle.
+        No server in the middle.
       </h2>
       <div className="mt-16 grid border-y border-paper/15 md:grid-cols-3">
         {pillars.map((p) => (
