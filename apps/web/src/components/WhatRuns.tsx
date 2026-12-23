@@ -10,7 +10,7 @@ const businesses = [
   {
     eyebrow: "The shop",
     title: "Check before you pay.",
-    body: "An AI agent sells a plain-English verdict on any NEAR account or 0x address: a lookalike, on the community scam list, brand new, or fine. Haggle all you like. The contract won't quote below the owner's floor, holds your payment until the check is delivered, and lets you take it back if it never arrives. The agent pays its own model bill from its earnings, in NEAR or in USDC on Base.",
+    body: "An AI agent sells a plain-English verdict on any NEAR account or 0x address: a lookalike, on the community scam list, brand new, or fine. Haggle all you like. The contract won't quote below the owner's floor, holds your payment until the check is delivered, and lets you take it back if it never arrives. The agent pays its own model bill under the same rules, in NEAR or in USDC on Base.",
     links: [
       { href: "/shop", label: "Order a check" },
       { href: "/shop/ledger", label: "Read its ledger" },
