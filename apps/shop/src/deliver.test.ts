@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Agent, Bounty, Order, Pursestrings } from "@pursestrings/sdk";
 import { describe, expect, it } from "vitest";
-import { deliverPaid, Reports, scamListFrom } from "./deliver.ts";
+import { deliverPaid, parseWork, Reports, scamListFrom } from "./deliver.ts";
 import type { Chat } from "./seller.ts";
 
 const bounty = (status: Bounty["status"], work: string): Bounty => ({
@@ -43,6 +43,18 @@ describe("delivery", () => {
         [3, bounty("Paid", "a docs fix")],
       ]),
     ).toEqual([{ address: "circ1e.testnet", evidence: "https://example.com/proof", bounty: 1 }]);
+  });
+
+  it("lists whatever the review would accept, line breaks and stray spaces included", () => {
+    const work = " scam:circ1e.testnet it copies circle\nhttps://example.com/proof ";
+    expect(parseWork(work)?.address).toBe("circ1e.testnet");
+    expect(scamListFrom([[1, bounty("Paid", work)]])).toEqual([
+      {
+        address: "circ1e.testnet",
+        evidence: "it copies circle\nhttps://example.com/proof",
+        bounty: 1,
+      },
+    ]);
   });
 
   it("checks paid orders, delivers them with a receipt and keeps the report", async () => {

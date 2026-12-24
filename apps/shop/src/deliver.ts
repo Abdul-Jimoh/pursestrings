@@ -42,20 +42,25 @@ export async function writeReport(model: Chat, facts: Facts, v: Verdict): Promis
   return `Verdict: ${v.level}. ${v.reasons.join(" ")}`;
 }
 
+/** The one reading of `scam:<address> <evidence>`: whatever the review accepts, the list must hold. */
+export function parseWork(work: string): { address: string; evidence: string } | null {
+  const m = /^scam:(\S+)\s+([\s\S]+)$/.exec(work.trim());
+  return m ? { address: m[1] as string, evidence: (m[2] as string).trim() } : null;
+}
+
 /** Paid bounties whose work reads `scam:<address> <evidence>` make up the community scam list. */
 export function scamListFrom(
   bounties: [number, Bounty][],
   reports: [number, ScamReport][] = [],
 ): ScamEntry[] {
-  const entry = (work: string | null) => /^scam:(\S+)\s+(.+)$/.exec(work ?? "");
   return [
     ...bounties.flatMap(([id, b]) => {
-      const m = b.status === "Paid" ? entry(b.work) : null;
-      return m ? [{ address: m[1] as string, evidence: m[2] as string, bounty: id }] : [];
+      const m = b.status === "Paid" ? parseWork(b.work ?? "") : null;
+      return m ? [{ ...m, bounty: id }] : [];
     }),
     ...reports.flatMap(([id, r]) => {
-      const m = r.status === "Listed" ? entry(r.work) : null;
-      return m ? [{ address: m[1] as string, evidence: m[2] as string, report: id }] : [];
+      const m = r.status === "Listed" ? parseWork(r.work ?? "") : null;
+      return m ? [{ ...m, report: id }] : [];
     }),
   ];
 }

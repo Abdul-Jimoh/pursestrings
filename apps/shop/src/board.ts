@@ -9,7 +9,7 @@ import {
   type ScamEntry,
   type Sources,
 } from "./check.ts";
-import { scamListFrom } from "./deliver.ts";
+import { parseWork, scamListFrom } from "./deliver.ts";
 import type { Route } from "./routes.ts";
 import type { Chat } from "./seller.ts";
 
@@ -30,13 +30,6 @@ export interface Review {
   decision?: Decision;
   reqId?: number;
   tx?: string;
-}
-
-const WORK = /^scam:(\S+)\s+([\s\S]+)$/;
-
-export function parseWork(work: string): { address: string; evidence: string } | null {
-  const m = WORK.exec(work.trim());
-  return m ? { address: m[1] as string, evidence: (m[2] as string).trim() } : null;
 }
 
 /** Fixed rules for a scam-list submission; `reasons` explains a refusal or what qualified it. */
