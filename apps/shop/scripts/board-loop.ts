@@ -9,9 +9,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { type Decision, describeDecision, Pursestrings } from "@pursestrings/sdk";
 import { Account, JsonRpcProvider, KeyPair, type KeyPairString } from "near-api-js";
-import { parseWork, Reviews, reviewSubmitted } from "../src/board.ts";
+import { Reviews, reviewSubmitted } from "../src/board.ts";
 import { gather, verdict } from "../src/check.ts";
-import { scamListFrom } from "../src/deliver.ts";
+import { parseWork, scamListFrom } from "../src/deliver.ts";
 import { type Chat, fromYocto } from "../src/seller.ts";
 
 const RPC = process.env.NEAR_RPC ?? "https://test.rpc.fastnear.com";

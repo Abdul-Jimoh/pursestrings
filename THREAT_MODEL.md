@@ -37,7 +37,7 @@ NEAR held for undelivered orders or unpaid split shares, counted per order and p
 of reach of agent spends, approvals, refunds after delivery and the owner's `withdraw`. The agent
 keys sign as the account, so their gas comes from its balance: their allowances are set aside
 too, as is the storage a shop's free quote slots could take. An upgrade from code that didn't
-track held NEAR counts recent paid orders and unpaid shares in `migrate` ([sales.rs:80](contracts/pursestrings/src/sales.rs#L80),
+track held NEAR counts recent paid orders and unpaid shares in `migrate` ([sales.rs:85](contracts/pursestrings/src/sales.rs#L85),
 [`the_owner_cannot_withdraw_what_buyers_paid_until_it_is_delivered`](contracts/pursestrings/tests/shop.rs#L176)).
 
 Test: [`inv1_agent_key_cannot_move_funds`](contracts/pursestrings/tests/invariants.rs#L37) checks

@@ -9,7 +9,7 @@ use proptest::prelude::*;
 use crate::policy::tests::{base_policy, usdc};
 use crate::policy::{BPS, Policy, PriceFloor, RefundLimit, Share, Velocity, WindowLimit};
 use crate::ring::BUCKETS;
-use crate::sales::{OrderStatus, QuoteDecision, share_of, split};
+use crate::sales::{OrderStatus, QuoteDecision, RefundDecision, share_of, split};
 use crate::spend::tests::{agent_pk, contract, purse};
 use crate::types::{Asset, Decision, Dest, Recipient, RequestStatus, SpendRequest};
 
@@ -242,7 +242,7 @@ proptest! {
 
     /// However the agent is talked into quoting, refunding and delivering, a delivered order
     /// was quoted at or above the floor and keeps at least the split's shares of that price,
-    /// and the NEAR kept out of reach is exactly what undelivered orders hold.
+    /// refunds stay under the owner's limit, and the NEAR kept out of reach is exactly what undelivered orders hold.
     #[test]
     fn a_delivered_order_never_costs_less_than_the_floor_allows(
         steps in prop::collection::vec(sale_step(), 1..40),
@@ -263,6 +263,7 @@ proptest! {
         let (vm, fees) = (near_sdk::test_vm_config(), near_sdk::RuntimeFeesConfig::test());
         let at = |who: &str, now: u64| testing_env!(context(who, now), vm.clone(), fees.clone());
         let mut orders: Vec<u64> = Vec::new();
+        let mut refunded = 0u128;
         let now = 1_000;
         for s in steps {
             let pick = |i: usize| (!orders.is_empty()).then(|| orders[i % orders.len()]);
@@ -298,7 +299,10 @@ proptest! {
                         _ => amount,
                     };
                     at("purse.near", now);
-                    let _ = c.refund(id, U128(amount), "the buyer asked".into());
+                    if matches!(c.refund(id, U128(amount), "the buyer asked".into()), RefundDecision::Refunded) {
+                        refunded += amount;
+                    }
+                    prop_assert!(refunded <= refund_limit, "refunded {refunded} over the window's {refund_limit}");
                 }
                 Sale::Deliver(i) => {
                     let Some(id) = pick(i) else { continue };
