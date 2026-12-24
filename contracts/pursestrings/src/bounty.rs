@@ -401,8 +401,10 @@ mod tests {
     #[test]
     fn a_council_member_cannot_approve_their_own_payout() {
         let mut c = board();
-        call_as(council());
+        // Someone else posts it, or the rule about bounties they posted would stop them first.
+        call_as("owner.near".parse().unwrap());
         let id = c.post_bounty("fix the docs".into(), usdc(), U128(15));
+        call_as(council());
         c.claim_bounty(id);
         c.submit_bounty(id, "https://example.com/pr/1".into());
         as_agent(1_000);
